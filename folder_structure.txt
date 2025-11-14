@@ -1,0 +1,67 @@
+├── app
+│   ├── admin
+│   │   ├── layout.tsx
+│   │   ├── pages
+│   │   └── page.tsx
+│   │   └── upload.ts
+│   ├── auth
+│   │   ├── access
+│   │   ├── error
+│   │   └── login
+│   ├── layout.tsx
+│   └── (main)
+│       ├── layout.tsx
+│       └── page.tsx
+├── CHANGELOG.md
+├── api
+├── component
+│   ├── CourseCard.jsx
+│   ├── CourseList.jsx
+│   └── TokenModal.jsx
+├── service
+│   ├── courrse_service.jsx
+├── models
+│   ├── CourseCard.jsx
+├── layout
+│   ├── AppConfig.tsx
+│   ├── AppFooter.tsx
+│   ├── AppMenuitem.tsx
+│   ├── AppMenu.tsx
+│   ├── AppSidebar.tsx
+│   ├── AppTopbar.tsx
+│   ├── context
+│   │   ├── layoutcontext.tsx
+│   │   └── menucontext.tsx
+│   ├── LayoutAdmin.tsx
+│   └── Layout.tsx
+├── types
+│   ├── index.d.ts
+│   └── layout.d.ts
+├── public
+│   ├── layout
+│   │   └── images
+│   │   └── favicon.ico
+│   └── themes
+│       ├── bootstrap4-dark-blue
+│       └── lara-dark-blue
+├── styles
+│   └── layout
+│       ├── _config.scss
+│       ├── _content.scss
+│       ├── _footer.scss
+│       ├── layout.scss
+│       ├── _main.scss
+│       ├── _menu.scss
+│       ├── _mixins.scss
+│       ├── _responsive.scss
+│       ├── _topbar.scss
+│       ├── _typography.scss
+│       ├── _utils.scss
+│       └── _variables.scss
+├── .env
+├── .env.example
+├── package.json
+├── .gitignore
+├── README.md
+└── tsconfig.json
+
