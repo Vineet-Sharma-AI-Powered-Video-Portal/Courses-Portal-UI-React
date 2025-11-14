@@ -117,7 +117,7 @@ export default function CourseDetailPage() {
 
   return (
     <div className="grid">
-      <div className="col-12">
+      {/* <div className="col-12">
         <div className="flex align-items-center justify-content-between mb-5">
           <div className="flex align-items-center">
             <button 
@@ -133,7 +133,7 @@ export default function CourseDetailPage() {
             {formatCourseSize(course.sizeBytes)} • {course.sectionCount} sections • {course.totalVideos} videos
           </div>
         </div>
-      </div>
+      </div> */}
 
       {/* Course Hero Section */}
       <div className="col-12">
@@ -182,6 +182,13 @@ export default function CourseDetailPage() {
               </div>
 
               <div className="flex gap-3">
+                <button 
+                    onClick={() => router.push('/')}
+                    className="p-button p-component p-button-text mr-3"
+                    >
+                    <i className="pi pi-arrow-left mr-2"></i>
+                    <span className="p-button-label">Back to Courses</span>
+                </button>
                 <button className="p-button p-component">
                   <span className="p-button-label">Start Learning</span>
                 </button>

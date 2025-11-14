@@ -84,8 +84,8 @@ export default function CoursePlayer({ userId = '690eb31ac1b11a5da024a7c8', cour
 
   return (
     <div style={{ padding: 16, width: '100%', margin: 0, boxSizing: 'border-box', overflowX: 'hidden' }}>
-      <div style={{ marginBottom: 12, textAlign: 'left', fontWeight: 700, fontSize: 18 }}>
-        {active.section} <br /> Lesson: {active.videoFilename || active.title || '—'}
+      <div style={{ marginBottom: 12, textAlign: 'left', fontWeight: 700, fontSize: 16 }}>
+        {active.section} <br /> {active.videoFilename || active.title }
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'stretch', height: 520 }}>
