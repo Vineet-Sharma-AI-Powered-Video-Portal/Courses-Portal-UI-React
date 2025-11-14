@@ -1,0 +1,127 @@
+import { apiService } from './api';
+import { Course, CourseResponse, CourseContent, CourseSectionAssets, SectionBookmark } from '@/types/course';
+
+export class CourseService {
+  async getCourses(skip: number = 0, limit: number = 10): Promise<CourseResponse> {
+    try {
+      console.log('Fetching courses from API...');
+      const response = await apiService.get<any>(`/courses?skip=${skip}&limit=${limit}`);
+      console.log('API Response:', response);
+      
+      // Log the actual response structure to debug
+      console.log('Response keys:', Object.keys(response));
+      console.log('Response type:', typeof response);
+      
+      // Handle different possible response structures
+      let courses: Course[] = [];
+      
+      if (Array.isArray(response)) {
+        // If response is directly an array
+        courses = response;
+        console.log('Response is direct array, courses count:', courses.length);
+      } else if (response.data && Array.isArray(response.data)) {
+        // If response has data array
+        courses = response.data;
+        console.log('Response has data array, courses count:', courses.length);
+      } else if (response.courses && Array.isArray(response.courses)) {
+        // If response has courses array
+        courses = response.courses;
+        console.log('Response has courses array, courses count:', courses.length);
+      } else {
+        console.log('Unexpected response structure:', response);
+      }
+      
+      return {
+        courses: courses,
+        total: response.total || courses.length,
+        skip: response.skip || skip,
+        limit: response.limit || limit,
+      };
+    } catch (error) {
+      console.error('Error fetching courses:', error);
+      return {
+        courses: [],
+        total: 0,
+        skip,
+        limit,
+      };
+    }
+  }
+
+  async searchCourses(query: string, skip: number = 0, limit: number = 10): Promise<CourseResponse> {
+    try {
+      console.log('Searching courses with query:', query);
+      const response = await apiService.get<any>(`/courses/search/${encodeURIComponent(query)}?skip=${skip}&limit=${limit}`);
+      console.log('Search API Response:', response);
+      
+      // Use the same logic as getCourses
+      let courses: Course[] = [];
+      
+      if (Array.isArray(response)) {
+        courses = response;
+      } else if (response.data && Array.isArray(response.data)) {
+        courses = response.data;
+      } else if (response.courses && Array.isArray(response.courses)) {
+        courses = response.courses;
+      }
+      
+      return {
+        courses: courses,
+        total: response.total || courses.length,
+        skip: response.skip || skip,
+        limit: response.limit || limit,
+      };
+    } catch (error) {
+      console.error('Error searching courses:', error);
+      return {
+        courses: [],
+        total: 0,
+        skip,
+        limit,
+      };
+    }
+  }
+
+async getCourseById(courseId: string): Promise<Course> {
+    try {
+      const response = await apiService.get<Course>(`/courses/${courseId}`);
+      return response;
+    } catch (error) {
+      console.error('Error fetching course by ID:', error);
+      throw error;
+    }
+  }
+
+  async getCourseContent(courseId: string): Promise<CourseContent[]> {
+    try {
+      const response = await apiService.get<CourseContent[]>(`/courses/${courseId}`);
+      return response;
+    } catch (error) {
+      console.error('Error fetching course content:', error);
+      throw error;
+    }
+  }
+
+  async getCourseSectionAssets(courseId: string): Promise<CourseSectionAssets[]> {
+    try {
+      const response = await apiService.get<CourseSectionAssets[]>(`/courses/${courseId}/section-assets`);
+      return response;
+    } catch (error) {
+      console.error('Error fetching course section assets:', error);
+      throw error;
+    }
+  }
+
+  async getSectionBookmarks(courseId: string, userId: string): Promise<SectionBookmark[]> {
+    try {
+      const response = await apiService.get<SectionBookmark[]>(`/courses/${courseId}/bookmarks?userId=${userId}`);
+      return response;
+    } catch (error) {
+      console.error('Error fetching section bookmarks:', error);
+      throw error;
+    }
+  }
+
+}
+
+export const courseService = new CourseService();

@@ -1,0 +1,4 @@
+-- Add two lines of description, Picture at top in CourseCard, fix filesize and "View" link to to Go CoursePlayer page with CourseID 
+-- file size is zero, fix it and make labels *bold*.
+-- Add course count at top, add blank image placeholder if image not available and add small image before title in list
+-- description fixed height not working. fix and increase file size column width. Also in Card make space between label and value. also make title clickable like View link
