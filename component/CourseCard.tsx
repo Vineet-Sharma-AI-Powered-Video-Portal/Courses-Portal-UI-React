@@ -1,0 +1,125 @@
+import { Course } from '@/types/course';
+import Link from 'next/link';
+
+interface CourseCardProps {
+  course: Course;
+}
+
+export default function CourseCard({ course }: CourseCardProps) {
+  const formatFileSize = (sizeBytes: any): string => {
+    try {
+      let size: number;
+      
+      // Handle the MongoDB NumberLong format: { $numberLong: "23831815667" }
+      if (sizeBytes && typeof sizeBytes === 'object' && sizeBytes.$numberLong) {
+        size = parseInt(sizeBytes.$numberLong);
+      } 
+      // Handle direct number
+      else if (typeof sizeBytes === 'number') {
+        size = sizeBytes;
+      }
+      // Handle string number
+      else if (typeof sizeBytes === 'string') {
+        size = parseInt(sizeBytes);
+      }
+      // Handle nested object
+      else if (sizeBytes && typeof sizeBytes === 'object') {
+        // Try to find any numeric value in the object
+        const values = Object.values(sizeBytes);
+        const numericValue = values.find(val => !isNaN(Number(val)));
+        size = numericValue ? Number(numericValue) : 0;
+      }
+      else {
+        size = 0;
+      }
+      
+      if (isNaN(size) || size === 0) return '0 Bytes';
+      
+      const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.floor(Math.log(size) / Math.log(1024));
+      return Math.round(size / Math.pow(1024, i) * 100) / 100 + ' ' + sizes[i];
+    } catch (error) {
+      console.error('Error formatting file size:', error, sizeBytes);
+      return '0 Bytes';
+    }
+  };
+
+  // Get first three lines of description or generate placeholder
+  const getDescription = () => {
+    if (course.courseDescription && course.courseDescription.trim()) {
+      const lines = course.courseDescription.split('\n').filter(line => line.trim());
+      return lines.slice(0, 3).join(' ') || 'No description available';
+    }
+    return 'No description available';
+  };
+
+  // Fixed-size image placeholder component
+  const ImagePlaceholder = ({ size = "large" }: { size?: "small" | "large" }) => (
+    <div className={`${size === "large" ? "w-full h-48" : "w-10 h-10"} bg-gray-100 rounded-lg flex items-center justify-center border border-gray-200`}>
+      <span className={`${size === "large" ? "text-lg" : "text-xs"} text-gray-400 font-medium`}>
+        {size === "large" ? "No Image" : "No Img"}
+      </span>
+    </div>
+  );
+
+  return (
+    <div className="course-card p-4 border rounded-lg shadow-sm hover:shadow-md transition-shadow bg-white flex flex-col h-full">
+      {/* Course Image at Top - Fixed Height with White Background */}
+      <div className="course-image mb-3 flex-shrink-0">
+        {course.courseImg || course.courseThumb ? (
+          <div className="w-full h-48 bg-white rounded-lg border border-gray-200 flex items-center justify-center overflow-hidden image-container">
+            <img 
+              src={course.courseImg || course.courseThumb} 
+              alt={course.title}
+              className="image-scale-height"
+            />
+          </div>
+        ) : (
+          <ImagePlaceholder size="large" />
+        )}
+      </div>
+
+      {/* Clickable Course Title */}
+      <Link href={`/course/${course._id}`} className="flex-shrink-0">
+        <h3 className="course-title text-lg font-semibold mb-2 line-clamp-2 text-blue-600 hover:text-blue-800 cursor-pointer transition-colors">
+          {course.title}
+        </h3>
+      </Link>
+
+      {/* Course Description - Fixed Height Container */}
+      <div className="course-description mb-3 flex-1 min-h-[5rem]">
+        <div className="h-full">
+          <p className="text-sm text-gray-600 line-clamp-3 h-full">
+            {getDescription()}
+          </p>
+        </div>
+      </div>
+
+      {/* Course Metadata with proper spacing */}
+      <div className="course-meta text-sm text-gray-600 space-y-2 mb-4 flex-shrink-0">
+        <div className="size flex justify-between items-center">
+          <span className="font-bold">Size:</span>
+          <span className="text-right">{formatFileSize(course.sizeBytes)}</span>
+        </div>
+        <div className="sections flex justify-between items-center">
+          <span className="font-bold">Sections:</span>
+          <span>{course.sectionCount || 0}</span>
+        </div>
+        <div className="videos flex justify-between items-center">
+          <span className="font-bold">Videos:</span>
+          <span>{course.totalVideos || 0}</span>
+        </div>
+      </div>
+
+      {/* View Link */}
+      <div className="course-actions flex-shrink-0">
+        <Link 
+          href={`/course/${course._id}`}
+          className="w-full px-4 py-2 bg-blue-600 text-white text-center rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors block font-medium"
+        >
+          View Course
+        </Link>
+      </div>
+    </div>
+  );
+}

@@ -1,3 +1,6 @@
+'use client';
+
+// Your AppSidebar component code
 import AppMenu from './AppMenu';
 
 const AppSidebar = () => {

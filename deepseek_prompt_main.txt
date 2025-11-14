@@ -1,0 +1,387 @@
+=== Context
+-- React App Folder Structure
+├── app
+│   ├── admin
+│   │   ├── layout.tsx
+│   │   ├── pages
+│   │   └── page.tsx
+│   │   └── upload.ts
+│   ├── auth
+│   │   ├── access
+│   │   ├── error
+│   │   └── login
+│   ├── layout.tsx
+│   └── (main)
+│       ├── layout.tsx
+│       └── page.tsx
+├── CHANGELOG.md
+├── api
+├── component
+│   ├── CourseCard.jsx
+│   ├── CourseList.jsx
+│   └── TokenModal.jsx
+├── service
+│   ├── courrse_service.jsx
+├── models
+│   ├── CourseCard.jsx
+├── layout
+│   ├── AppConfig.tsx
+│   ├── AppFooter.tsx
+│   ├── AppMenuitem.tsx
+│   ├── AppMenu.tsx
+│   ├── AppSidebar.tsx
+│   ├── AppTopbar.tsx
+│   ├── context
+│   │   ├── layoutcontext.tsx
+│   │   └── menucontext.tsx
+│   ├── LayoutAdmin.tsx
+│   └── Layout.tsx
+├── types
+│   ├── index.d.ts
+│   └── layout.d.ts
+├── public
+│   ├── layout
+│   │   └── images
+│   │   └── favicon.ico
+│   └── themes
+│       ├── bootstrap4-dark-blue
+│       └── lara-dark-blue
+├── styles
+│   └── layout
+│       ├── _config.scss
+│       ├── _content.scss
+│       ├── _footer.scss
+│       ├── layout.scss
+│       ├── _main.scss
+│       ├── _menu.scss
+│       ├── _mixins.scss
+│       ├── _responsive.scss
+│       ├── _topbar.scss
+│       ├── _typography.scss
+│       ├── _utils.scss
+│       └── _variables.scss
+├── .env
+├── .env.example
+├── package.json
+├── .gitignore
+├── README.md
+└── tsconfig.json
+
+-- Collections
+course: [
+    {
+        "_id": {
+            "$oid": "690e3aeba665142da640b72a"
+        },
+        "key": "[FCSNEW.NET] Udemy - AWS Certified Solutions Architect - Professional 2025 [NEW]",
+        "title": "AWS Certified Solutions Architect - Professional 2025 [NEW]",
+        "folderName": "[FCSNEW.NET] Udemy - AWS Certified Solutions Architect - Professional 2025 [NEW]",
+        "sizeBytes": {
+            "$numberLong": "23831815667"
+        },
+        "courseDescription": "",
+        "courseDescriptionQandA": "",
+        "courseImg": "",
+        "courseThumb": "",
+        "sectionCount": 20,
+        "totalVideos": 368,
+        "isYouTube": false,
+        "youTubePlayListURL": "",
+        "courseAssets": [
+            {
+            "filename": "[CourseClub.Me].url",
+            "filetype": "url"
+            },
+            {
+            "filename": "[FCSNEW.NET].url",
+            "filetype": "url"
+            }
+        ],
+        "createdAt": {
+            "$date": "2025-11-07T18:31:07.065Z"
+        },
+        "updatedAt": {
+            "$date": "2025-11-07T18:31:07.065Z"
+        }
+    }
+]
+
+courseContent: 
+[
+    {
+        "_id": {
+            "$oid": "690e3aeba665142da640b72c"
+        },
+        "courseTitle": "[FCSNEW.NET] Udemy - AWS Certified Solutions Architect - Professional 2025 [NEW]",
+        "title": "1. Introduction to the Course",
+        "section": "01. Getting started with the course",
+        "videoFilename": "1. Introduction to the Course.mp4",
+        "fileSizeBytes": 16427401,
+        "lessonDescription": "",
+        "lessonCount": 1,
+        "lessonImg": "img URL11",
+        "topicThumb": "",
+        "lessonTranscript": "WEBVTT\n\n00:00.180 --> 00:06.480\nHi everyone, and welcome to the Certified Solutions Architect Professional Video Course Emcee And I'm\n\n00:06.480 --> 00:08.460\ngoing to be instructor throughout this course.\n\n00:08.490 --> 00:13.710\nNow, as the name suggests, this is going to be a certification specific course and we are going to\n\n00:13.710 --> 00:19.800\ncover all the topics that are part of the exam blueprint practically that will allow you to get certified.\n\n00:19.950 --> 00:25.520\nNow, since this is a professional level certifications, there are certain prerequisites and requirements.\n\n00:25.530 --> 00:31.200\nNow, one of the important requirements from a site is that they recommend that individuals who are\n\n00:31.200 --> 00:37.430\nplanning for the professional certification have two or more years of hands on experience into a WS.\n\n00:37.500",
+        "sectionDocs": 2,
+        "sectionPDF": 1,
+        "sectionAssets": 4,
+        "isYouTube": false,
+        "youTubePlayListURL": "",
+        "youTubeURL": "",
+        "createdAt": {
+            "$date": "2025-11-07T18:31:06.843Z"
+        },
+        "updatedAt": {
+            "$date": "2025-11-09T17:37:03.645Z"
+        },
+        "courseId": {
+            "$oid": "690e3aeba665142da640b72a"
+        }
+    }
+]
+
+courseSectionAssets:
+[
+    {
+        "_id": {
+            "$oid": "690e3aeba665142da640b72d"
+        },
+        "sectionFolder": "01. Getting started with the course",
+        "sectionDocs": [
+            {
+            "filename": "2. Our Community.html",
+            "title": "2. Our Community",
+            "content": "<html><head></head><body><p>Hi There!</p><p>We have recently launched our own&nbsp;Discord community where you can interact with other students who are taking the same course. </p><p>You can join our new community through the following link (Optional)</p><p>http://kplabs.in/chat</p><p>For any discussions related to AWS&nbsp;Solutions Architect - Professional certification, you can post in the #architect-professional channel.</p><p><br></p><figure><img height=\"237\" src=\"./2. 2022-07-01_17-37-45-b40adb965e13187ac518b0f72960b663.PNG\" width=\"373\"></figure></body></html>",
+            "filetype": "html"
+            },
+            {
+            "filename": "3. PPT of Entire Course.html",
+            "title": "3. PPT of Entire Course",
+            "content": "<html><head></head><body><p>Current Release Date for Latest PPT&nbsp;= 30th&nbsp;June 2025</p><p>PPT&nbsp;is Attached to this Lecture.</p><p>Size = 36 MB.</p></body></html>",
+            "filetype": "html"
+            }
+        ],
+        "sectionPDF": [
+            {
+            "filename": "3. KPLABS-SAP-C02-PPT 30th June 2025.pdf",
+            "title": "3. KPLABS-SAP-C02-PPT 30th June 2025"
+            }
+        ],
+        "sectionAssets": [
+            {
+            "filename": "0. Websites you may like",
+            "filetype": " websites you may like"
+            },
+            {
+            "filename": "2. 2022-07-01_17-37-45-b40adb965e13187ac518b0f72960b663.PNG",
+            "filetype": "png"
+            },
+            {
+            "filename": "[CourseClub.Me].url",
+            "filetype": "url"
+            },
+            {
+            "filename": "[FCSNEW.NET].url",
+            "filetype": "url"
+            }
+        ],
+        "createdAt": {
+            "$date": "2025-11-07T18:31:06.844Z"
+        },
+        "updatedAt": {
+            "$date": "2025-11-07T18:31:06.844Z"
+        },
+        "courseId": {
+            "$oid": "690e3aeba665142da640b72a"
+        }
+    }
+]
+
+sectionBookmarks: 
+[
+    {
+        "_id": {
+            "$oid": "691296041ee492c33bf1287d"
+        },
+        "userId": {
+            "$oid": "690eb31ac1b11a5da024a7c8"
+        },
+        "courseId": {
+            "$oid": "690e3aeba665142da640b72a"
+        },
+        "sectionId": {
+            "$oid": "690e3aeca665142da640b8b3"
+        },
+        "contentId": {
+            "$oid": "690e3aeba665142da640b72c"
+        },
+        "title": "Important ML Concept",
+        "notes": "Need to review this section again",
+        "tags": [
+            "machine-learning",
+            "important"
+        ],
+        "position": 120,
+        "isActive": true,
+        "createdAt": {
+            "$date": "2025-11-11T01:48:52.637Z"
+        },
+        "updatedAt": {
+            "$date": "2025-11-11T01:48:52.637Z"
+        },
+        "createdBy": {
+            "$oid": "690eb31ac1b11a5da024a7c8"
+        },
+        "updatedBy": {
+            "$oid": "690eb31ac1b11a5da024a7c8"
+        }
+    },
+    {
+        "_id": {
+            "$oid": "6912961e1ee492c33bf1287e"
+        },
+        "userId": {
+            "$oid": "690eb31ac1b11a5da024a7c8"
+        },
+        "courseId": {
+            "$oid": "690e3aeba665142da640b72a"
+        },
+        "sectionId": {
+            "$oid": "690e3aeba665142da640b72e"
+        },
+        "contentId": {
+            "$oid": "690e3aeba665142da640b72e"
+        },
+        "title": "Important ML Concept",
+        "notes": "Need to review this section again",
+        "tags": [
+            "machine-learning",
+            "important"
+        ],
+        "position": 120,
+        "isActive": true,
+        "createdAt": {
+            "$date": "2025-11-11T01:49:18.026Z"
+        },
+        "updatedAt": {
+            "$date": "2025-11-11T01:49:18.026Z"
+        },
+        "createdBy": {
+            "$oid": "690eb31ac1b11a5da024a7c8"
+        },
+        "updatedBy": {
+            "$oid": "690eb31ac1b11a5da024a7c8"
+        }
+    }
+]
+
+users:
+[
+    {
+        "_id": {
+            "$oid": "690eb31ac1b11a5da024a7c8"
+        },
+        "provider": "google",
+        "provider_id": "101514957035503308779",
+        "email": "m.vineetsharma@gmail.com",
+        "name": "Vineet Sharma",
+        "first_name": "Vineet",
+        "last_name": "Sharma",
+        "picture": "https://lh3.googleusercontent.com/a/ACg8ocL1rXXeJeecReoYJVHYOxpWVEqW7JOxKWHyZiQX0IKsdwF0-n5r=s96-c",
+        "locale": "",
+        "is_active": true,
+        "is_admin": false,
+        "last_login": {
+            "$date": "2025-11-13T22:27:47.088Z"
+        },
+        "created_at": {
+            "$date": "2025-11-08T03:03:54.734Z"
+        },
+        "updated_at": {
+            "$date": "2025-11-13T22:27:47.088Z"
+        }
+    }
+]
+
+-- Course API http://localhost:8000/api/v1/courses?skip=0&limit=100
+`
+"/api/v1/courses": {
+      "get": {
+        "tags": [
+          "courses"
+        ],
+        "summary": "Get Courses",
+        "operationId": "get_courses_api_v1_courses_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ]
+`
+-- Course Search API http://localhost:8000/api/v1/courses?skip=0&limit=10
+`
+"/api/v1/courses/search/{query}": {
+      "get": {
+        "tags": [
+          "courses"
+        ],
+        "summary": "Search Courses",
+        "operationId": "search_courses_api_v1_courses_search__query__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "query",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Query"
+            }
+          }
+`
+
+=== Task
+- Creatte a Course List in app/(main)
+    - The page should have top bar with search functionality with revult view type (i.e. table, grid)
+    - The resuld should be as table and grid with no search filter at first load or defaule 
+    - For table result include thumb image and use template for each row
+    - For table columns and Card use title, Size, Section and video Count 
+    - For grid use CourseCard common component
+    - The result should lazy load on scroll default to 10 per fetch
+    - User must have option to select/switch grid/table result view using buttons in the top navigartion left AppSidebar, default is Grid
+    - Only search when click. By default, use API course end point only
+
+=== Requirment
+Use TS and tsx only
+All API calls must carry authotrization user 'token' in header from localstorage
+implement API to include header and other details at one place like interceptor for all api calls
+Create appropriate pages, component API, mmodels, services etc. 
