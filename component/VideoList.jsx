@@ -8,7 +8,6 @@ export default function VideoList({ index, handleVideoClick, bookmarks, toggleBo
 
   //const token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2OTBlYjMxYWMxYjExYTVkYTAyNGE3YzgiLCJlbWFpbCI6Im0udmluZWV0c2hhcm1hQGdtYWlsLmNvbSIsImlzX2FkbWluIjpmYWxzZSwiZXhwIjoxNzYyODY0NzUzfQ.-NmDJaO9iyy92b4Xb7TUlojjsbYyeUwZ26UR30ff-5E`
   useEffect(() => {
-    console.log(token);
     const fetchVideos = async () => {
       try {
         //const token = localStorage.getItem('token'); // auth token if needed
@@ -62,7 +61,6 @@ export default function VideoList({ index, handleVideoClick, bookmarks, toggleBo
             {section}
           </h4>
           {grouped[section].map((video) => {
-            console.log(video.sectionId);
             const bookmarked = isBookmarked(video.sectionId, video._id);
             return (
               <div
