@@ -6,6 +6,8 @@ interface CourseCardProps {
 }
 
 export default function CourseCard({ course }: CourseCardProps) {
+  let courseImgBaseURL = `http://localhost:4000/api/video`; // Pick from .env'
+
   const formatFileSize = (sizeBytes: any): string => {
     try {
       let size: number;
@@ -55,11 +57,14 @@ export default function CourseCard({ course }: CourseCardProps) {
 
   // Fixed-size image placeholder component
   const ImagePlaceholder = ({ size = "large" }: { size?: "small" | "large" }) => (
-    <div className={`${size === "large" ? "w-full h-48" : "w-10 h-10"} bg-gray-100 rounded-lg flex items-center justify-center border border-gray-200`}>
-      <span className={`${size === "large" ? "text-lg" : "text-xs"} text-gray-400 font-medium`}>
-        {size === "large" ? "No Image" : "No Img"}
-      </span>
-    </div>
+          <div className="w-full h-48 bg-white rounded-lg border border-gray-200 flex items-center justify-center overflow-hidden image-container">
+            <img 
+              src= {`No_Image_${Math.floor(Math.random() * 10 ) + 1}.png`}
+              
+              alt={course.title}
+              className="image-scale-height"
+            />
+          </div>
   );
 
   return (
@@ -69,7 +74,8 @@ export default function CourseCard({ course }: CourseCardProps) {
         {course.courseImg || course.courseThumb ? (
           <div className="w-full h-48 bg-white rounded-lg border border-gray-200 flex items-center justify-center overflow-hidden image-container">
             <img 
-              src={course.courseImg || course.courseThumb} 
+              src= {`${courseImgBaseURL}/${course.folderName}/${course.courseImg}`}
+              
               alt={course.title}
               className="image-scale-height"
             />

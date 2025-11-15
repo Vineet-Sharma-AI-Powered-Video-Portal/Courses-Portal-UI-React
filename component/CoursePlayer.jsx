@@ -5,7 +5,7 @@ import { Button } from 'primereact/button';
 import VideoList from './VideoList';
 import Transcript from './Transcript';
 
-export default function CoursePlayer({ userId = '690eb31ac1b11a5da024a7c8', courseId }) {
+export default function CoursePlayer({ course,  userId = '690eb31ac1b11a5da024a7c8', courseId }) {
   const [index, setIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [playing, setPlaying] = useState(true);
@@ -30,7 +30,6 @@ export default function CoursePlayer({ userId = '690eb31ac1b11a5da024a7c8', cour
   const handleVideoClick = (i) => {
     //active = i;
     setActive(i);
-    //console.log(i);
     //setIndex(i);
     setPlaying(false);
     setTimeout(() => setPlaying(true), 80);
@@ -39,12 +38,11 @@ export default function CoursePlayer({ userId = '690eb31ac1b11a5da024a7c8', cour
   // --- bookmark functions ---
   const isBookmarked = (sectionId, contentId) =>
     {
-    console.log(`${sectionId} - ${contentId}`)
+    // console.log(`${sectionId} - ${contentId}`)
       bookmarks.some((b) => b.sectionId === sectionId && b.contentId === contentId && b.isActive);
     }
 
   const toggleBookmark = async (video) => {
-    console.log(video)
     try {
       const existing = bookmarks.find(
         (b) => b.sectionId === video.sectionId && b.contentId === video._id

@@ -315,3 +315,140 @@ a {
   max-height: 100%;
   max-width: 100%;
 }
+
+/* Ensure DocumentViewer has proper scroll behavior */
+.document-viewer-content {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.document-viewer-header {
+  flex-shrink: 0;
+}
+
+.document-viewer-body {
+  flex: 1;
+  overflow: auto;
+  min-height: 0; /* Important for flex children to scroll properly */
+}
+
+/* Custom scrollbar styling */
+.document-viewer-body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.document-viewer-body::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.document-viewer-body::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+.document-viewer-body::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* Ensure HTML content is scrollable */
+.prose {
+  max-height: 100%;
+  overflow: auto;
+}
+
+/* Truncate long titles */
+.truncate {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Ensure iframe takes full height */
+.iframe-container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.iframe-container iframe {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Resources container */
+.resources-container {
+  position: relative;
+  min-height: 400px;
+  overflow-x: hidden;
+}
+
+/* Document Viewer styling */
+.document-viewer {
+  transition: all 0.3s ease-in-out;
+  border-radius: 0 6px 6px 0;
+}
+
+/* Separate scrollbar for DocumentViewer content */
+.document-viewer .overflow-hidden > div {
+  height: 100%;
+  overflow: auto;
+}
+
+/* Custom scrollbar for DocumentViewer */
+.document-viewer ::-webkit-scrollbar {
+  width: 8px;
+}
+
+.document-viewer ::-webkit-scrollbar-track {
+  background: #f8f9fa;
+  border-radius: 4px;
+}
+
+.document-viewer ::-webkit-scrollbar-thumb {
+  background: #ced4da;
+  border-radius: 4px;
+}
+
+.document-viewer ::-webkit-scrollbar-thumb:hover {
+  background: #adb5bd;
+}
+
+/* Ensure iframe takes full height */
+.document-viewer iframe {
+  height: 100%;
+  min-height: 0;
+}
+
+/* Document items highlighting */
+.document-item.active {
+  background-color: #e9ecef;
+  border-color: #007bff;
+}
+
+/* Smooth transitions */
+.transition-all {
+  transition: all 0.3s ease-in-out;
+}
+
+/* Ensure proper border radius */
+.border-round-bottom {
+  border-radius: 0 0 6px 0;
+}
+
+/* Responsive behavior */
+@media (max-width: 768px) {
+  .resources-container  {
+    width: 100% !important;
+    padding-right: 0 !important;
+  }
+  
+  .document-viewer {
+    position: relative !important;
+    width: 100% !important;
+    height: 400px !important;
+    margin-top: 1rem;
+    top: auto !important;
+  }
+}
