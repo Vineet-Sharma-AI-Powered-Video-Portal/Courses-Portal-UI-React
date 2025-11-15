@@ -27,12 +27,12 @@ class ApiService {
     
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('API error response:', errorText);
+      //console.error('API error response:', errorText);
       throw new Error(`API error (${response.status}): ${errorText}`);
     }
     
     const data = await response.json();
-    console.log('API success response data:', data);
+    //console.log('API success response data:', data);
     return data;
   }
 
