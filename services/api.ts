@@ -46,6 +46,41 @@ class ApiService {
     
     return this.handleResponse<T>(response);
   }
+
+  async post<T>(url: string, data: any): Promise<T> {
+    console.log('Making API POST request to:', `${this.baseURL}${url}`);
+    
+    const response = await fetch(`${this.baseURL}${url}`, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    
+    return this.handleResponse<T>(response);
+  }
+
+  async put<T>(url: string, data: any): Promise<T> {
+    console.log('Making API PUT request to:', `${this.baseURL}${url}`);
+    
+    const response = await fetch(`${this.baseURL}${url}`, {
+      method: 'PUT',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    
+    return this.handleResponse<T>(response);
+  }
+
+  async delete<T>(url: string): Promise<T> {
+    console.log('Making API DELETE request to:', `${this.baseURL}${url}`);
+    
+    const response = await fetch(`${this.baseURL}${url}`, {
+      method: 'DELETE',
+      headers: this.getAuthHeaders(),
+    });
+    
+    return this.handleResponse<T>(response);
+  }
 }
 
 export const apiService = new ApiService();

@@ -1,0 +1,17 @@
+=== Context
+*** Set contest to root folder in Agent
+- add Course Editor page in admin section
+- Use rich text editor for Course Description  and Course Description Q&A. Also include remaining fields and show audi details
+- include youTubePlayListURL field and make Course Assets as collapsable tabs hidden by default
+- Show only text in description column (not rich text) in list and make title clickiable to open Course Page (i.e. /course/690e3aeba665142da640b72a)
+- add search box at top for course search and add serial number to list
+- Revert the changes. And add the search box to title column with serial number intact
+- changes not reflecting on admin's course luist pages. Fix it
+- Removing the search functionality from the admin course list while keeping other features intact.
+- move the filter in Title column  amd fix "TypeError: Cannot convert undefined or null to object' while type in search box 
+- Remove "Folder Name"  and add size in Course List and add total at top of list
+*** Usage limit reached, switched to GPT-4.1
+- move the filter in Title column  amd fix "TypeError: Cannot convert undefined or null to object' while type in search box 
+
+- remove search icon amd  make "New Coursse" button expend to be of single line
+- Yes make filter it always visible
