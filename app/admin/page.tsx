@@ -103,10 +103,6 @@ const Dashboard = () => {
         setLineOptions(lineOptions);
     };
 
-/*     useEffect(() => {
-        //ProductService.getProductsSmall().then((data) => setProducts(data));
-    }, []); */
-
     useEffect(() => {
         if (layoutConfig.colorScheme === 'light') {
             applyLightTheme();
@@ -124,6 +120,18 @@ const Dashboard = () => {
 
     return (
         <div className="grid">
+            <div className="col-12 mb-4">
+                <div className="card flex align-items-center justify-content-between">
+                    <h2 className="m-0">Admin Dashboard</h2>
+                    <Link href="/admin/courses">
+                        <Button
+                            label="Course Editor"
+                            icon="pi pi-book"
+                            className="p-button-primary"
+                        />
+                    </Link>
+                </div>
+            </div>
             <div className="col-12 lg:col-6 xl:col-3">
                 <div className="card mb-0">
                     <div className="flex justify-content-between mb-3">

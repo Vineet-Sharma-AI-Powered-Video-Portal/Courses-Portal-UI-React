@@ -122,6 +122,35 @@ async getCourseById(courseId: string): Promise<Course> {
     }
   }
 
+  async createCourse(courseData: Partial<Course>): Promise<Course> {
+    try {
+      const response = await apiService.post<Course>('/courses', courseData);
+      return response;
+    } catch (error) {
+      console.error('Error creating course:', error);
+      throw error;
+    }
+  }
+
+  async updateCourse(courseId: string, courseData: Partial<Course>): Promise<Course> {
+    try {
+      const response = await apiService.put<Course>(`/courses/${courseId}`, courseData);
+      return response;
+    } catch (error) {
+      console.error('Error updating course:', error);
+      throw error;
+    }
+  }
+
+  async deleteCourse(courseId: string): Promise<void> {
+    try {
+      await apiService.delete<void>(`/courses/${courseId}`);
+    } catch (error) {
+      console.error('Error deleting course:', error);
+      throw error;
+    }
+  }
+
 }
 
 export const courseService = new CourseService();
