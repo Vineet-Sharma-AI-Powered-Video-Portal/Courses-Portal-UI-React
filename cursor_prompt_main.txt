@@ -15,3 +15,6 @@
 
 - remove search icon amd  make "New Coursse" button expend to be of single line
 - Yes make filter it always visible
+- Add  CourseDescription in CourseOverview component and on Course page use 5 lines of rich text in Description below Title
+- Remove Q and A from CourseOverview
+- List change for Issue rsolve description

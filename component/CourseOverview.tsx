@@ -48,12 +48,13 @@ export default function CourseOverview({ courseId }: CourseOverviewProps) {
   return (
     <div>
       <h3 className="text-xl font-semibold mb-4">Course Overview</h3>
-      {course?.courseDescriptionQandA ? (
-        <div>
-          <div className="text-color-secondary whitespace-pre-line line-height-3">{course.courseDescriptionQandA}</div>
-        </div>
+      {course?.courseDescription ? (
+        <div
+          className="mb-3 text-color text-base line-height-3"
+          dangerouslySetInnerHTML={{ __html: course.courseDescription }}
+        />
       ) : (
-        <p className="text-color-secondary">No additional overview information available.</p>
+        <p className="text-color-secondary">No course description available.</p>
       )}
     </div>
   );

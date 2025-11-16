@@ -135,12 +135,15 @@ export default function CourseDetailPage() {
             {/* Course Info */}
             <div className="flex-1">
               <h2 className="text-2xl font-bold text-900 mb-3">{course.title}</h2>
-              
-              {/* {course.courseDescription && ( */}
+              {course.courseDescription && (
                 <div className="mb-4">
-                  <p className="text-color-secondary whitespace-pre-line line-height-3">{course.courseDescription || course.title}</p>
+                  <div
+                    className="text-color-secondary line-height-3 text-base"
+                    style={{ display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
+                    dangerouslySetInnerHTML={{ __html: course.courseDescription }}
+                  />
                 </div>
-              {/* )} */}
+              )}
 
               <div className="grid grid-nogutter grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
                 <div className="surface-ground border-round p-3">
