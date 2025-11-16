@@ -9,6 +9,17 @@ import CourseOverview from '@/component/CourseOverview';
 import CourseSections from '@/component/CourseSections';
 import CourseResources from '@/component/CourseResources';
 
+function htmlToPlainBulletText(html: string): string {
+  if (!html) return '';
+  // Replace <li> and </li> with newlines and bullets
+  let text = html.replace(/<li\s*>/gi, '\n• ').replace(/<\/li>/gi, '').replace(/<ul>|<\/ul>|<ol>|<\/ol>/gi, '');
+  // Remove all other tags
+  text = text.replace(/<[^>]*>/g, '');
+  // Convert HTML entities to space (minimalistic)
+  text = text.replace(/&nbsp;/g, ' ').replace(/&[^;]+;/g, ' ');
+  return text.trim();
+}
+
 export default function CourseDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -139,9 +150,10 @@ export default function CourseDetailPage() {
                 <div className="mb-4">
                   <div
                     className="text-color-secondary line-height-3 text-base"
-                    style={{ display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
-                    dangerouslySetInnerHTML={{ __html: course.courseDescription }}
-                  />
+                    style={{ whiteSpace: 'pre-line' }}
+                  >
+                    {htmlToPlainBulletText(course.courseDescription)}
+                  </div>
                 </div>
               )}
 
@@ -229,7 +241,7 @@ export default function CourseDetailPage() {
                 Additional materials and assets for this course
               </p>
             </div>
-            <CourseResources courseId={courseId} course={course}/>
+            <CourseResources courseId={courseId} />
           </div>
         )}
       </div>

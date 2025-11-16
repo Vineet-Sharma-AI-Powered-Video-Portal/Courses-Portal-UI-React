@@ -18,3 +18,7 @@
 - Add  CourseDescription in CourseOverview component and on Course page use 5 lines of rich text in Description below Title
 - Remove Q and A from CourseOverview
 - List change for Issue rsolve description
+- make Description as text only
+- keep the line breaks intact
+- Make discriptions text only (not rich text) with line break and bullet intact
+- Line break not reflecting in description
