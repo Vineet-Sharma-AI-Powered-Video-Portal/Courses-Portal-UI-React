@@ -22,3 +22,4 @@
 - keep the line breaks intact
 - Make discriptions text only (not rich text) with line break and bullet intact
 - Line break not reflecting in description
+- Move everything below description to image like Size, Sections  along with "back to course", Start and other buttons  etc.

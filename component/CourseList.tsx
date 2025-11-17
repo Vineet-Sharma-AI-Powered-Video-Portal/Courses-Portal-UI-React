@@ -58,7 +58,7 @@ export default function CourseList({ courses, viewType, loading = false }: Cours
   const getShortDescription = (description: string) => {
     if (description && description.trim()) {
       const lines = description.split('\n').filter(line => line.trim());
-      return lines.slice(0, 3).join(' ') || 'No description';
+      return lines.slice(0, 10).join(' ') || 'No description';
     }
     return 'No description';
   };

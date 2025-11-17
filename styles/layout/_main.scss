@@ -256,6 +256,12 @@ a {
   overflow: hidden;
 }
 
+.line-clamp-5 {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 /* Force minimum heights */
 .min-h-16 {
   min-height: 4rem;
