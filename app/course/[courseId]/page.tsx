@@ -149,7 +149,7 @@ export default function CourseDetailPage() {
               {course.courseDescription && (
                 <div className="mb-4">
                   <div
-                    className="text-color-secondary line-height-3 text-base line-clamp-5"
+                    className="text-color-secondary line-height-3 text-base"
                     style={{ whiteSpace: 'pre-line' }}
                   >
                     {htmlToPlainBulletText(course.courseDescription)}
@@ -241,7 +241,7 @@ export default function CourseDetailPage() {
                 Additional materials and assets for this course
               </p>
             </div>
-            <CourseResources courseId={courseId} />
+            <CourseResources courseId={courseId} course={course} />
           </div>
         )}
       </div>
