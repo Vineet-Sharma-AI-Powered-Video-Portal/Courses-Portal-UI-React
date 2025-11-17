@@ -94,3 +94,47 @@ To learn more about Next.js, take a look at the following resources:
 
 -   [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
 -   [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+# Docker Support
+
+## Usage Instructions
+## Build and run with Docker:
+
+```
+# Build the image
+npm run docker:build
+
+# Run the container
+npm run docker:run
+```
+
+## Or use Docker Compose:
+
+```
+# Start in detached mode
+npm run docker:compose
+
+# Start in foreground (see logs)
+npm run docker:compose:dev
+```
+### For development with hot reloading:
+```
+# Using the development configuration
+docker-compose up course-portal-ui-dev
+```
+
+### Environment Variables
+The application will use the environment variables from:
+
+- The .env file (built into the image during build)
+- Environment variables passed to the container (which override the built-in ones)
+
+### Notes:
+- Port Configuration:  The application runs on port 3000 by default
+- Environment Variables: The NEXT_PUBLIC_API_URL is set to http://localhost:8000/api/v1 as specified
+
+- Multi-stage Build: For a production-optimized build, consider using a multi-stage Dockerfile
+
+- Security: The .dockerignore file prevents sensitive files from being included in the Docker image
+
+The application will be accessible at http://localhost:3000 when running in Docker.

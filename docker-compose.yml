@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  course-portal-ui-dev:
+    build: 
+      context: .
+      dockerfile: Dockerfile.dev
+    image: ai-powered-video-tutorial-portal-ui
+    container_name: AI-Powered-Video-Tutorial-Portal-UI
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+    volumes:
+      - .:/app
+      - /app/node_modules
+    restart: unless-stopped
+    networks:
+      - course-portal-network
+
+  course-portal-ui-prod:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    image: ai-powered-video-tutorial-portal-ui
+    container_name: AI-Powered-Video-Tutorial-Portal-UI
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+    restart: unless-stopped
+    networks:
+      - course-portal-network
+
+networks:
+  course-portal-network:
+    driver: bridge

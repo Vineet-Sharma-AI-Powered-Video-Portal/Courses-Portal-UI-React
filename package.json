@@ -7,7 +7,11 @@
     "build": "next build",
     "start": "next start",
     "format": "prettier --write \"{app,demo,layout,types}/**/*.{js,ts,tsx,d.ts}\"",
-    "lint": "next lint"
+    "lint": "next lint",
+    "docker:build": "docker build -t course-portal-ui .",
+    "docker:run": "docker run -p 3000:3000 course-portal-ui",
+    "docker:compose": "docker-compose up -d",
+    "docker:compose:dev": "docker-compose up"
   },
   "dependencies": {
     "@types/node": "20.3.1",
