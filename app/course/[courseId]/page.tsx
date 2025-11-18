@@ -241,7 +241,7 @@ export default function CourseDetailPage() {
                 Additional materials and assets for this course
               </p>
             </div>
-            <CourseResources courseId={courseId} />
+            <CourseResources courseId={courseId} course={course} />
           </div>
         )}
       </div>

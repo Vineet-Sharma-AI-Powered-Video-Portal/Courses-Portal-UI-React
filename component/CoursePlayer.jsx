@@ -5,13 +5,12 @@ import { Button } from 'primereact/button';
 import VideoList from './VideoList';
 import Transcript from './Transcript';
 
-export default function CoursePlayer({ course,  userId = '690eb31ac1b11a5da024a7c8', courseId }) {
+export default function CoursePlayer({ course,  userId = '691c7c20cd9a938e4f8b1592', courseId }) {
   const [index, setIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('videos');
-  const [bookmarks, setBookmarks] = useState([]);
   const playerRef = useRef(null);
   const [active, setActive] = useState({});
 
@@ -22,8 +21,6 @@ export default function CoursePlayer({ course,  userId = '690eb31ac1b11a5da024a7
     `${videoBaseURL}/${active.videoFilename}` ||
     'https://samplelib.com/lib/preview/mp4/sample-5s.mp4';
 
-  const token = localStorage.getItem('token'); // auth token if needed
-
     // --- video player progress ---
   const handleProgress = (state) => setCurrentTime(state.playedSeconds);
   // --- video click ---
@@ -33,47 +30,6 @@ export default function CoursePlayer({ course,  userId = '690eb31ac1b11a5da024a7
     //setIndex(i);
     setPlaying(false);
     setTimeout(() => setPlaying(true), 80);
-  };
-
-  // --- bookmark functions ---
-  const isBookmarked = (sectionId, contentId) =>
-    {
-    // console.log(`${sectionId} - ${contentId}`)
-      bookmarks.some((b) => b.sectionId === sectionId && b.contentId === contentId && b.isActive);
-    }
-
-  const toggleBookmark = async (video) => {
-    try {
-      const existing = bookmarks.find(
-        (b) => b.sectionId === video.sectionId && b.contentId === video._id
-      );
-
-      if (existing) {
-        await fetch(`http://localhost:8000/api/v1/bookmarks/${existing._id}`, { method: 'DELETE' });
-        setBookmarks((prev) => prev.filter((b) => b._id !== existing._id));
-      } else {
-        const payload = {
-          userId,
-          courseId: video.courseId,
-          sectionId: video._id,
-          contentId: video._id,
-          title: video.title,
-          isActive: true,
-        };
-        const res = await fetch(`http://localhost:8000/api/v1/bookmarks`, {
-          method: 'POST',
-          headers: {
-             'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`
-           },
-          body: JSON.stringify(payload),
-        });
-        const newB = await res.json();
-        setBookmarks((prev) => [...prev, newB]);
-      }
-    } catch (err) {
-      console.error('Bookmark toggle failed', err);
-    }
   };
 
   const SIDEBAR_PERCENT = '30%';
@@ -167,10 +123,8 @@ export default function CoursePlayer({ course,  userId = '690eb31ac1b11a5da024a7
                   <VideoList
                     index={index}
                     handleVideoClick={handleVideoClick}
-                    bookmarks={bookmarks}
-                    toggleBookmark={toggleBookmark}
-                    isBookmarked={isBookmarked}
-                    course = {courseId}
+                    courseId={courseId}
+                    userId={userId}
                   />
                 )}
 
@@ -179,7 +133,6 @@ export default function CoursePlayer({ course,  userId = '690eb31ac1b11a5da024a7
                     active={active}
                     currentTime={currentTime}
                     handleSeek={(time) => playerRef.current.seekTo(time, 'seconds')}
-                    token={token}
                   />
                 )}
               </div>

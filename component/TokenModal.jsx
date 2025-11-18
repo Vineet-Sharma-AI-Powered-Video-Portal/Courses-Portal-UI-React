@@ -1,14 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
 
 export default function TokenModal() {
   const [showModal, setShowModal] = useState(false);
-  const [token, setToken] = useState('');
+  const [inputToken, setInputToken] = useState('');
+  const { token, setToken } = useAuth();
+
+  useEffect(() => {
+    setInputToken(token || '');
+  }, [token]);
     
   const saveToken = () => {
-    if (!token) return alert('Please enter a token');
-    localStorage.setItem('token', token);
+    if (!inputToken) return alert('Please enter a token');
+    setToken(inputToken);
     //alert('Token saved!');
     setShowModal(false);
   };
@@ -54,8 +60,8 @@ export default function TokenModal() {
             <h3>Enter Token</h3>
             <input
               type="text"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
+              value={inputToken}
+              onChange={(e) => setInputToken(e.target.value)}
               style={{ padding: 8, width: '100%', marginBottom: 10 }}
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>

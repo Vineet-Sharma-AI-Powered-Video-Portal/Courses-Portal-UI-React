@@ -1,24 +1,27 @@
 'use client';
 import React, { useEffect, useState, useMemo } from 'react';
+import { fetchWithAuth } from '@/utils/fetchWithAuth';
+import { useAuth } from '@/context/AuthContext';
+import { courseService } from '@/services/courseService';
 
-export default function VideoList({ index, handleVideoClick, bookmarks, toggleBookmark, isBookmarked, course }) {
+export default function VideoList({ index, handleVideoClick, courseId, userId }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const token = localStorage.getItem('token'); // auth token if needed
+  const [bookmarks, setBookmarks] = useState([]);
+  const { token } = useAuth();
 
   //const token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2OTBlYjMxYWMxYjExYTVkYTAyNGE3YzgiLCJlbWFpbCI6Im0udmluZWV0c2hhcm1hQGdtYWlsLmNvbSIsImlzX2FkbWluIjpmYWxzZSwiZXhwIjoxNzYyODY0NzUzfQ.-NmDJaO9iyy92b4Xb7TUlojjsbYyeUwZ26UR30ff-5E`
   useEffect(() => {
     const fetchVideos = async () => {
+      if (!token) {
+        setItems([]);
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
       try {
-        //const token = localStorage.getItem('token'); // auth token if needed
-        //const res = await fetch(`http://localhost:8000/api/v1/courses`,
-        //Filter fields
-        const res = await fetch(`http://localhost:8000/api/v1/courses/${course}/contents`, 
-            {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const res = await fetchWithAuth(`http://localhost:8000/api/v1/courses/${courseId}/contents`);
         if (!res.ok) throw new Error('Failed to fetch videos');
         const data = await res.json();
         setItems(data);
@@ -30,7 +33,66 @@ export default function VideoList({ index, handleVideoClick, bookmarks, toggleBo
     };
 
     fetchVideos();
-  }, []);
+  }, [courseId, token]);
+
+  useEffect(() => {
+    const loadBookmarks = async () => {
+      if (!courseId || !userId || !token) {
+        setBookmarks([]);
+        return;
+      }
+
+      try {
+        const existingBookmarks = await courseService.getSectionBookmarks(courseId, userId);
+        setBookmarks(existingBookmarks || []);
+      } catch (err) {
+        console.error('Failed to load bookmarks', err);
+      }
+    };
+
+    loadBookmarks();
+  }, [courseId, userId, token]);
+
+  const isBookmarked = (contentId) =>
+    bookmarks.some((b) => b.contentId === contentId );// && b.isActive);
+
+  const toggleBookmark = async (video) => {
+    if (!token) {
+      console.warn('Cannot toggle bookmark without auth token');
+      return;
+    }
+
+    try {
+      const existing = bookmarks.find(
+        (b) => b.sectionId === video._id
+      );
+ 
+      if (existing) {
+         await fetchWithAuth(`http://localhost:8000/api/v1/bookmarks/${existing._id}?permanent=true`, {
+           method: 'DELETE',
+        });
+        setBookmarks((prev) => prev.filter((b) => b._id !== existing._id));
+      } else {
+        const payload = {
+          userId,
+          courseId: video.courseId,
+          sectionId: video._id,
+          contentId: video._id,
+          title: video.title,
+          isActive: true,
+        };
+
+        const res = await fetchWithAuth(`http://localhost:8000/api/v1/bookmarks`, {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+        const newBookmark = await res.json();
+        setBookmarks((prev) => [...prev, newBookmark]);
+      }
+    } catch (err) {
+      console.error('Bookmark toggle failed', err);
+    }
+  };
 
   // Group videos by section
   const grouped = useMemo(() => {
@@ -61,7 +123,7 @@ export default function VideoList({ index, handleVideoClick, bookmarks, toggleBo
             {section}
           </h4>
           {grouped[section].map((video) => {
-            const bookmarked = isBookmarked(video.sectionId, video._id);
+            const bookmarked = isBookmarked(video._id);
             return (
               <div
                 key={video._id}

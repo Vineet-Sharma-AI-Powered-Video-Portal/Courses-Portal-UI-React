@@ -112,9 +112,10 @@ async getCourseById(courseId: string): Promise<Course> {
     }
   }
 
+  // BUG -- In case of incorrect course id its ignoring it. Fix to API
   async getSectionBookmarks(courseId: string, userId: string): Promise<SectionBookmark[]> {
     try {
-      const response = await apiService.get<SectionBookmark[]>(`/courses/${courseId}/bookmarks?userId=${userId}`);
+      const response = await apiService.get<SectionBookmark[]>(`/bookmarks?course_id=${courseId}&userId=${userId}`);
       return response;
     } catch (error) {
       console.error('Error fetching section bookmarks:', error);
