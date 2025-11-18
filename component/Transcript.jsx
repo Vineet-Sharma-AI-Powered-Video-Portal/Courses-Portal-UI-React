@@ -1,32 +1,36 @@
 'use client';
 import React, { useEffect, useRef, useState } from 'react';
 import { ProgressSpinner } from 'primereact/progressspinner';
+import { fetchWithAuth } from '@/utils/fetchWithAuth';
+import { useAuth } from '@/context/AuthContext';
 
 export default function Transcript({ active, currentTime, handleSeek }) {
   const [parsedTranscript, setParsedTranscript] = useState([]);
   const [loading, setLoading] = useState(false);
   const lineRefs = useRef({});
   const transcriptContainerRef = useRef(null);
-  const token = localStorage.getItem('token'); // auth token if needed
+  const { token } = useAuth();
 
   const activeLine = parsedTranscript.find((l) => currentTime >= l.start && currentTime <= l.end);
 
   // --- fetch transcript ---
   useEffect(() => {
-    if (!active?._id) return;
+    if (!active?._id || !token) {
+      setParsedTranscript([]);
+      setLoading(false);
+      return;
+    }
     let mounted = true;
 
     (async () => {
       try {
         setLoading(true);
         setParsedTranscript([]);
-        const res = await fetch(
+        const res = await fetchWithAuth(
           `http://localhost:8000/api/v1/course-contents/${active._id}`,
           {
             method: 'GET',
             headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
               'Custom-Header': 'my_custom_value',
             },
           }
