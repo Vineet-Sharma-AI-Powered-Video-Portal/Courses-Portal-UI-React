@@ -1,0 +1,34 @@
+{
+    "_id": {
+      "$oid": "691c5ce8cd9a938e4f8b1562"
+    },
+    "userId": {
+      "$oid": "691c2bc5d7f16355cba073c7"
+    },
+    "courseId": {
+      "$oid": "690e3aeca665142da640b8af"
+    },
+    "sectionId": {
+      "$oid": "690e3aeba665142da640b72c"
+    },
+    "contentId": {
+      "$oid": "690e3aeca665142da640b8b1"
+    },
+    "title": "1. INTRODUCTION",
+    "notes": "",
+    "tags": [],
+    "position": 0,
+    "isActive": true,
+    "createdAt": {
+      "$date": "2025-11-18T11:47:52.555Z"
+    },
+    "updatedAt": {
+      "$date": "2025-11-18T11:47:52.555Z"
+    },
+    "createdBy": {
+      "$oid": "691c2bc5d7f16355cba073c7"
+    },
+    "updatedBy": {
+      "$oid": "691c2bc5d7f16355cba073c7"
+    }
+  }
