@@ -1,0 +1,37 @@
+[
+    {
+        "_id": {
+            "$oid": "690e3aeba665142da640b72a"
+        },
+        "key": "[FCSNEW.NET] Udemy - AWS Certified Solutions Architect - Professional 2025 [NEW]",
+        "title": "AWS Certified Solutions Architect - Professional 2025 [NEW]",
+        "folderName": "[FCSNEW.NET] Udemy - AWS Certified Solutions Architect - Professional 2025 [NEW]",
+        "sizeBytes": {
+            "$numberLong": "23831815667"
+        },
+        "courseDescription": "",
+        "courseDescriptionQandA": "<p>Q And A New Here</p>",
+        "courseImg": "AWS Certified Solutions Architect.png",
+        "courseThumb": "",
+        "sectionCount": 20,
+        "totalVideos": 368,
+        "isYouTube": false,
+        "youTubePlayListURL": "",
+        "courseAssets": [
+            {
+                "filename": "[CourseClub.Me].url",
+                "filetype": "url"
+            },
+            {
+                "filename": "[FCSNEW.NET].url",
+                "filetype": "url"
+            }
+        ],
+        "createdAt": {
+            "$date": "2025-11-07T18:31:07.065Z"
+        },
+        "updatedAt": {
+            "$date": "2025-11-16T13:03:14.682Z"
+        }
+    }
+]

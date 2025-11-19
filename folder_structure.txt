@@ -1,27 +1,60 @@
+.
 ├── app
 │   ├── admin
+│   │   ├── courses
+│   │   │   ├── [courseId]
+│   │   │   │   └── edit
+│   │   │   │       └── page.tsx
+│   │   │   ├── new
+│   │   │   │   └── page.tsx
+│   │   │   └── page.tsx
 │   │   ├── layout.tsx
 │   │   ├── pages
 │   │   └── page.tsx
+│   ├── api
 │   │   └── upload.ts
 │   ├── auth
 │   │   ├── access
+│   │   │   └── page.tsx
+│   │   ├── callback
 │   │   ├── error
+│   │   │   └── page.tsx
 │   │   └── login
+│   │       └── page.tsx
+│   ├── course
+│   │   ├── [courseId]
+│   │   │   └── page.tsx
+│   │   └── layout.tsx
+│   ├── favicon.ico
 │   ├── layout.tsx
 │   └── (main)
 │       ├── layout.tsx
 │       └── page.tsx
 ├── CHANGELOG.md
-├── api
+├── collections
+│   ├── bookmarks.json
+│   └── continueWatching.json
 ├── component
-│   ├── CourseCard.jsx
-│   ├── CourseList.jsx
-│   └── TokenModal.jsx
-├── service
-│   ├── courrse_service.jsx
-├── models
-│   ├── CourseCard.jsx
+│   ├── CourseBookmarks.tsx
+│   ├── CourseCard.tsx
+│   ├── CourseContent.tsx
+│   ├── CourseList.tsx
+│   ├── CourseOverview.tsx
+│   ├── CoursePlayer.jsx
+│   ├── CourseResources.tsx
+│   ├── CourseSections.tsx
+│   ├── CourseTable.tsx
+│   ├── TokenModal.jsx
+│   ├── Transcript.jsx
+│   └── VideoList.jsx
+├── context
+│   └── AuthContext.tsx
+├── cursor_prompt_main.txt
+├── deepseek_bookmarks_prompt.txt
+├── deepseek_my_cources_prompt copy.txt
+├── deepseek_prompt_main_chain.txt
+├── deepseek_prompt_main.txt
+├── folder_structure.txt
 ├── layout
 │   ├── AppConfig.tsx
 │   ├── AppFooter.tsx
@@ -34,20 +67,22 @@
 │   │   └── menucontext.tsx
 │   ├── LayoutAdmin.tsx
 │   └── Layout.tsx
-├── types
-│   ├── index.d.ts
-│   └── layout.d.ts
-├── public
-│   ├── layout
-│   │   └── images
-│   │   └── favicon.ico
-│   └── themes
-│       ├── bootstrap4-dark-blue
-│       └── lara-dark-blue
+├── LICENSE.md
+├── next.config.js
+├── next-env.d.ts
+├── package.json
+├── package-lock.json
+├── README_Bookmarks.md
+├── README.md
+├── services
+│   ├── api.ts
+│   ├── authService.ts
+│   └── courseService.ts
 ├── styles
 │   └── layout
 │       ├── _config.scss
 │       ├── _content.scss
+│       ├── courses.css
 │       ├── _footer.scss
 │       ├── layout.scss
 │       ├── _main.scss
@@ -58,10 +93,14 @@
 │       ├── _typography.scss
 │       ├── _utils.scss
 │       └── _variables.scss
-├── .env
-├── .env.example
-├── package.json
-├── .gitignore
-├── README.md
-└── tsconfig.json
+├── tsconfig.json
+├── types
+│   ├── course.ts
+│   ├── index.d.ts
+│   └── layout.d.ts
+└── utils
+    ├── fetchWithAuth.ts
+    ├── htmlHelper.ts
+    └── tokenStore.ts
 
+27 directories, 77 files

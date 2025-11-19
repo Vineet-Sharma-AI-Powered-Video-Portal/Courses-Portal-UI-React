@@ -1,18 +1,22 @@
 'use client';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import ReactPlayer from 'react-player';
 import { Button } from 'primereact/button';
 import VideoList from './VideoList';
 import Transcript from './Transcript';
+import { courseService } from '@/services/courseService';
 
-export default function CoursePlayer({ course,  userId = '691c7c20cd9a938e4f8b1592', courseId }) {
+export default function CoursePlayer({ course, userId = '691c7c20cd9a938e4f8b1592', courseId }) {
   const [index, setIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('videos');
   const playerRef = useRef(null);
   const [active, setActive] = useState({});
+  const progressIntervalRef = useRef(null);
+  const lastSavedTimeRef = useRef(0);
 
   const videoBaseURL = `http://localhost:4000/api/video/${active.courseTitle}/${active.section}/`;
   const videoUrl =
@@ -21,25 +25,163 @@ export default function CoursePlayer({ course,  userId = '691c7c20cd9a938e4f8b15
     `${videoBaseURL}/${active.videoFilename}` ||
     'https://samplelib.com/lib/preview/mp4/sample-5s.mp4';
 
-    // --- video player progress ---
-  const handleProgress = (state) => setCurrentTime(state.playedSeconds);
-  // --- video click ---
-  const handleVideoClick = (i) => {
-    //active = i;
-    setActive(i);
-    //setIndex(i);
+  // Save progress to continueWatching collection
+  const saveProgress = useCallback(async () => {
+    if (!active._id || !courseId || !userId || currentTime === lastSavedTimeRef.current) {
+      return;
+    }
+
+    try {
+      const progressData = {
+        userId,
+        courseId,
+        sectionId: active.sectionId || active._id,
+        contentId: active._id,
+        title: active.videoFilename || active.title || 'Untitled Video',
+        description: active.description || `Video from ${course?.title || 'Unknown Course'}`,
+        thumbnail: active.thumbnail || course?.courseImg || '',
+        currentTime: Math.floor(currentTime),
+        duration: Math.floor(duration),
+        progressPercentage: duration > 0 ? Math.round((currentTime / duration) * 100) : 0,
+        lastWatchedAt: new Date().toISOString(),
+        completed: duration > 0 && currentTime >= duration * 0.95, // 95% watched considered completed
+        isActive: true,
+      };
+
+      await courseService.updateContinueWatchingProgress(progressData);
+      lastSavedTimeRef.current = currentTime;
+      
+    } catch (error) {
+      console.error('Failed to save progress:', error);
+    }
+  }, [active, courseId, userId, currentTime, duration, course]);
+
+  // Set up progress saving interval
+  useEffect(() => {
+    if (playing && duration > 0) {
+      // Clear existing interval
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
+
+      // Set up new interval to save every 60 seconds
+      progressIntervalRef.current = setInterval(() => {
+        saveProgress();
+      }, 5000); // 60 seconds
+
+      // Save immediately when starting to play
+      //saveProgress();
+
+      return () => {
+        if (progressIntervalRef.current) {
+          clearInterval(progressIntervalRef.current);
+        }
+      };
+    }
+  }, [playing, duration, saveProgress]);
+
+  // Save progress when component unmounts or video changes
+  useEffect(() => {
+    return () => {
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
+      // Save final progress when leaving
+      saveProgress();
+    };
+  }, [saveProgress]);
+
+  // Load previous progress when video changes
+  useEffect(() => {
+    const loadPreviousProgress = async () => {
+      if (!active._id || !courseId || !userId) return;
+
+      try {
+        const progress = await courseService.getContinueWatchingProgress(courseId, userId);
+        if (progress && progress.contentId === active._id) {
+          // Seek to the last watched position
+          if (playerRef.current && progress.currentTime > 0) {
+            playerRef.current.seekTo(progress.currentTime, 'seconds');
+            setCurrentTime(progress.currentTime);
+            lastSavedTimeRef.current = progress.currentTime;
+          }
+        }
+      } catch (error) {
+        console.error('Failed to load previous progress:', error);
+      }
+    };
+
+    loadPreviousProgress();
+  }, [active._id, courseId, userId]);
+
+  // Video player event handlers
+  const handleProgress = (state) => {
+    setCurrentTime(state.playedSeconds);
+  };
+
+  const handleDuration = (duration) => {
+    setDuration(duration);
+  };
+
+  const handleVideoClick = async (video) => {
+    // Save progress for current video before switching
+    await saveProgress();
+    
+    // Reset progress tracking for new video
+    setActive(video);
+    setCurrentTime(0);
+    lastSavedTimeRef.current = 0;
     setPlaying(false);
-    setTimeout(() => setPlaying(true), 80);
+    
+    setTimeout(() => {
+      setPlaying(true);
+    }, 80);
+  };
+
+  const handleSeek = (time) => {
+    if (playerRef.current) {
+      playerRef.current.seekTo(time, 'seconds');
+      setCurrentTime(time);
+      // Save progress immediately after seeking
+      //setTimeout(saveProgress, 1000);
+    }
   };
 
   const SIDEBAR_PERCENT = '30%';
   const SIDEBAR_MAX_WIDTH = 420;
   const COLLAPSED_WIDTH = 36;
 
+  // Progress display component
+  const ProgressIndicator = () => (
+    <div style={{
+      position: 'absolute',
+      top: 10,
+      right: 10,
+      background: 'rgba(0,0,0,0.7)',
+      color: 'white',
+      padding: '4px 8px',
+      borderRadius: 4,
+      fontSize: 12,
+      zIndex: 10,
+    }}>
+      Progress: {duration > 0 ? Math.round((currentTime / duration) * 100) : 0}%
+      {lastSavedTimeRef.current > 0 && (
+        <div style={{ fontSize: 10, opacity: 0.8 }}>
+          Saved: {Math.floor(lastSavedTimeRef.current)}s
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div style={{ padding: 16, width: '100%', margin: 0, boxSizing: 'border-box', overflowX: 'hidden' }}>
       <div style={{ marginBottom: 12, textAlign: 'left', fontWeight: 700, fontSize: 16 }}>
-        {active.section} <br /> {active.videoFilename || active.title }
+        {active.section} <br /> {active.videoFilename || active.title}
+        {duration > 0 && (
+          <span style={{ fontSize: 14, fontWeight: 400, color: '#666', marginLeft: 8 }}>
+            ({Math.floor(currentTime)}s / {Math.floor(duration)}s)
+          </span>
+        )}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'stretch', height: 520 }}>
@@ -53,7 +195,14 @@ export default function CoursePlayer({ course,  userId = '691c7c20cd9a938e4f8b15
             width="100%"
             height="100%"
             onProgress={handleProgress}
+            onDuration={handleDuration}
+            onEnded={() => {
+              // Mark as completed when video ends
+              setCurrentTime(duration);
+              saveProgress();
+            }}
           />
+          <ProgressIndicator />
         </div>
 
         {/* Sidebar */}
@@ -132,7 +281,7 @@ export default function CoursePlayer({ course,  userId = '691c7c20cd9a938e4f8b15
                   <Transcript
                     active={active}
                     currentTime={currentTime}
-                    handleSeek={(time) => playerRef.current.seekTo(time, 'seconds')}
+                    handleSeek={handleSeek}
                   />
                 )}
               </div>
