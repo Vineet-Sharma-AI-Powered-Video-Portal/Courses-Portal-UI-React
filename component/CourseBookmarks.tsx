@@ -79,24 +79,22 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editField, setEditField] = useState<'title' | 'notes' | null>(null);
-  const { user } = useAuth(); // Will fix later
+  // const { user } = useAuth(); // Will Fix Later
 
   useEffect(() => {
-
-console.log("In Bookmarks");
     const loadBookmarks = async () => {
+      let userId = '691c7c20cd9a938e4f8b1592';
       //if (!courseId || !user?._id) {
       if (!courseId) {
         setBookmarks([]);
         setLoading(false);
         return;
       }
-console.log("In Bookmarks 2");
+
       try {
         setLoading(true);
         setError(null);
-        console.log('Here'); 
-        const bookmarksData = await courseService.getCourseBookmarks(courseId, user._id);
+        const bookmarksData = await courseService.getCourseBookmarks(courseId, userId);
         
         // Sort by position or creation date
         const sortedBookmarks = bookmarksData.sort((a, b) => {
@@ -116,7 +114,7 @@ console.log("In Bookmarks 2");
     };
 
     loadBookmarks();
-  }, [courseId, user?._id]);
+  }, [courseId]);
 
   const handleEditStart = (bookmarkId: string, field: 'title' | 'notes') => {
     setEditingId(bookmarkId);
