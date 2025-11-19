@@ -73,7 +73,10 @@ This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next
 
 
 ```
-
+### Command to generate Folder structure for context
+```
+ tree -I node_modules -I public  > folder_structure.txt
+```
 First, run the development server:
 
 ```bash
