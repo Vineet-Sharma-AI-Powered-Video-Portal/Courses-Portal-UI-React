@@ -28,7 +28,7 @@ export default function CoursesEditorPage() {
   const loadCourses = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await courseService.getCourses(0, 100);
+      const response = await courseService.getCourses(0, 1000);
       setCourses(response.courses || []);
       setTotalCourses(response.total || response.courses?.length || 0);
     } catch (error) {
