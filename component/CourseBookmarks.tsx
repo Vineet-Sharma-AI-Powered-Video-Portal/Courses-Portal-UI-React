@@ -29,33 +29,57 @@ const InlineEditField = ({ value, onSave, onCancel, placeholder = '', multiline 
   }, [multiline]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if (e.key === 'Enter' && !e.shiftKey && !multiline) {
       e.preventDefault();
-      onSave(editValue);
+      handleSave();
     } else if (e.key === 'Escape') {
       onCancel();
     }
+    // Allow Shift+Enter for new lines in multiline mode
+  };
+
+  const handleSave = () => {
+    // Preserve all whitespace and line breaks
+    onSave(editValue);
   };
 
   const handleBlur = () => {
-    // Small delay to allow click events to register
     setTimeout(() => {
-      onCancel();
+      handleSave();
     }, 100);
   };
 
   if (multiline) {
     return (
-      <textarea
-        ref={inputRef as React.RefObject<HTMLTextAreaElement>}
-        value={editValue}
-        onChange={(e) => setEditValue(e.target.value)}
-        onKeyDown={handleKeyDown}
-        onBlur={handleBlur}
-        placeholder={placeholder}
-        className="w-full p-2 border-1 surface-border border-round text-sm resize-none"
-        rows={3}
-      />
+      <div className="relative">
+        <textarea
+          ref={inputRef as React.RefObject<HTMLTextAreaElement>}
+          value={editValue}
+          onChange={(e) => setEditValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onBlur={handleBlur}
+          placeholder={placeholder}
+          className="w-full p-2 border-1 surface-border border-round text-sm resize-none whitespace-pre-wrap"
+          rows={4}
+          style={{ minHeight: '80px' }}
+        />
+        <div className="flex gap-2 mt-2">
+          <button
+            onClick={handleSave}
+            className="p-button p-component p-button-sm p-button-success"
+          >
+            <i className="pi pi-check mr-1"></i>
+            Save
+          </button>
+          <button
+            onClick={onCancel}
+            className="p-button p-component p-button-sm p-button-outlined p-button-secondary"
+          >
+            <i className="pi pi-times mr-1"></i>
+            Cancel
+          </button>
+        </div>
+      </div>
     );
   }
 
@@ -111,15 +135,15 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
   const sortedBookmarks = useMemo(() => {
     return [...bookmarks].sort((a, b) => {
       const getDate = (bookmark: SectionBookmark): Date => {
-        const dateStr = typeof bookmark.createdAt === 'string' 
-          ? bookmark.createdAt 
-          : bookmark.createdAt?.$date;
+        const dateStr = typeof bookmark.updatedAt === 'string'
+          ? bookmark.updatedAt
+          : bookmark.updatedAt?.$date;
         return new Date(dateStr || 0);
       };
 
       const dateA = getDate(a);
       const dateB = getDate(b);
-      
+
       if (sortOrder === 'newest') {
         return dateB.getTime() - dateA.getTime(); // Newest first
       } else {
@@ -140,13 +164,13 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
   const handleEditSave = async (bookmarkId: string, field: 'title' | 'notes', value: string) => {
     try {
       const updatedBookmark = await courseService.updateBookmark(bookmarkId, { [field]: value });
-      
-      setBookmarks(prev => 
-        prev.map(bookmark => 
+
+      setBookmarks(prev =>
+        prev.map(bookmark =>
           bookmark._id === bookmarkId ? updatedBookmark : bookmark
         )
       );
-      
+
       setEditingId(null);
       setEditField(null);
     } catch (err) {
@@ -163,9 +187,9 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
   const handleToggleActive = async (bookmarkId: string, currentActive: boolean) => {
     try {
       const updatedBookmark = await courseService.toggleBookmarkActive(bookmarkId, !currentActive);
-      
-      setBookmarks(prev => 
-        prev.map(bookmark => 
+
+      setBookmarks(prev =>
+        prev.map(bookmark =>
           bookmark._id === bookmarkId ? updatedBookmark : bookmark
         )
       );
@@ -302,20 +326,18 @@ const BookmarkCard = ({
   formatDate
 }: BookmarkCardProps) => {
   return (
-    <div className={`border-round border-1 surface-border p-4 transition-all transition-duration-200 ${
-      bookmark.isActive ? 'bg-white' : 'bg-gray-50 opacity-60'
-    }`}>
+    <div className={`border-round border-1 surface-border p-4 transition-all transition-duration-200 ${bookmark.isActive ? 'bg-white' : 'bg-gray-50 opacity-60'
+      }`}>
       {/* Header - Modified layout */}
       <div className="flex align-items-center justify-content-between mb-3">
         <div className="flex align-items-center gap-3 flex-1">
           {/* Bookmark icon - YELLOW only for active bookmarks */}
-          <i 
-            className={`pi pi-bookmark text-xl ${
-              bookmark.isActive ? 'text-yellow-500' : 'text-color-secondary'
-            }`}
+          <i
+            className={`pi pi-bookmark text-xl ${bookmark.isActive ? 'text-yellow-500' : 'text-color-secondary'
+              }`}
             title={bookmark.isActive ? 'Active bookmark' : 'Inactive bookmark'}
           ></i>
-          
+
           {/* Title section with inline editing */}
           <div className="flex-1">
             {isEditing && editField === 'title' ? (
@@ -327,22 +349,23 @@ const BookmarkCard = ({
               />
             ) : (
               <div className="flex align-items-center gap-3 flex-wrap">
-                <div 
+                <div
                   className="font-semibold text-900 cursor-pointer hover:text-primary-600 transition-colors"
                   onClick={() => onEditStart(bookmark._id, 'title')}
                   title="Click to edit title"
                 >
                   {bookmark.title}
                 </div>
-                
+
                 {/* Create Datetime with calendar icon */}
                 <div className="flex align-items-center gap-1 text-xs text-color-secondary">
                   <i className="pi pi-calendar text-xs"></i>
                   <span>{formatDate(bookmark.createdAt)}</span>
+                  <strong>Last Update : </strong> <span>{formatDate(bookmark.updatedAt)}</span>
                 </div>
 
                 {/* Edit pencil icon */}
-                <i 
+                <i
                   className="pi pi-pencil text-xs text-color-secondary cursor-pointer hover:text-primary-600"
                   onClick={() => onEditStart(bookmark._id, 'title')}
                   title="Edit title"
@@ -351,15 +374,14 @@ const BookmarkCard = ({
             )}
           </div>
         </div>
-        
+
         {/* Action buttons - Delete and Toggle Active */}
         <div className="flex align-items-center gap-1">
           {/* Toggle Active/Inactive */}
           <button
             onClick={() => onToggleActive(bookmark._id, bookmark.isActive)}
-            className={`p-button p-component p-button-text p-button-plain p-button-sm ${
-              bookmark.isActive ? 'text-green-500' : 'text-color-secondary'
-            }`}
+            className={`p-button p-component p-button-text p-button-plain p-button-sm ${bookmark.isActive ? 'text-green-500' : 'text-color-secondary'
+              }`}
             title={bookmark.isActive ? 'Disable bookmark' : 'Enable bookmark'}
           >
             <i className={`pi ${bookmark.isActive ? 'pi-eye' : 'pi-eye-slash'}`}></i>
@@ -376,8 +398,10 @@ const BookmarkCard = ({
         </div>
       </div>
 
-      {/* Notes */}
-      <div>
+// In the BookmarkCard component, update the notes display section:
+
+      {/* Notes Section */}
+      <div className="mb-3">
         <div className="text-sm text-color-secondary mb-1">Notes</div>
         {isEditing && editField === 'notes' ? (
           <InlineEditField
@@ -388,14 +412,24 @@ const BookmarkCard = ({
             multiline={true}
           />
         ) : (
-          <div 
-            className={`text-900 cursor-pointer hover:text-primary-600 transition-colors ${
-              !bookmark.notes ? 'text-color-secondary italic' : ''
-            }`}
+          <div
+            className={`text-900 cursor-pointer hover:text-primary-600 transition-colors p-2 border-round hover:surface-100 whitespace-pre-wrap min-h-8 ${!bookmark.notes ? 'text-color-secondary italic' : ''
+              }`}
             onClick={() => onEditStart(bookmark._id, 'notes')}
             title="Click to edit notes"
+            style={{ lineHeight: '1.5' }}
           >
-            {bookmark.notes || 'No notes added...'}
+            {bookmark.notes ? (
+              // Render with preserved line breaks
+              bookmark.notes.split('\n').map((line, index) => (
+                <div key={index}>
+                  {line}
+                  {index < bookmark.notes.split('\n').length - 1 && <br />}
+                </div>
+              ))
+            ) : (
+              'No notes added...'
+            )}
             <i className="pi pi-pencil ml-2 text-xs text-color-secondary"></i>
           </div>
         )}

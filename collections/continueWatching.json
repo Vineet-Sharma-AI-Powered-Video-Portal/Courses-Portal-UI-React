@@ -1,0 +1,52 @@
+[
+    {
+        "_id": {
+            "$oid": "691b81e7a45d2c9f93a6d39e"
+        },
+        "userId": {
+            "$oid": "691c7c20cd9a938e4f8b1592"
+        },
+        "courseId": {
+            "$oid": "64d5f8a9b4f7a2c1e4f8b9c2"
+        },
+        "sectionId": {
+            "$oid": "64d5f8a9b4f7a2c1e4f8b9c3"
+        },
+        "contentId": {
+            "$oid": "64d5f8a9b4f7a2c1e4f8b9c1"
+        },
+        "title": "Introduction to Python Programming",
+        "description": "Learn Python basics from scratch",
+        "thumbnail": "https://example.com/thumb.jpg",
+        "currentTime": 1250,
+        "duration": 3600,
+        "progressPercentage": 35,
+        "lastWatchedAt": {
+            "$date": "2025-11-17T20:13:58.177Z"
+        },
+        "completed": false,
+        "isActive": true,
+        "deviceInfo": {
+            "platform": "Linux",
+            "browser": "Chrome",
+            "deviceType": "Desktop",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
+            "ipAddress": "127.0.0.1",
+            "isMobile": false,
+            "isTablet": false,
+            "isDesktop": true
+        },
+        "createdAt": {
+            "$date": "2025-11-17T20:13:27.554Z"
+        },
+        "updatedAt": {
+            "$date": "2025-11-17T20:13:58.177Z"
+        },
+        "createdBy": {
+            "$oid": "691b8075a45d2c9f93a6d39c"
+        },
+        "updatedBy": {
+            "$oid": "691b8075a45d2c9f93a6d39c"
+        }
+    }
+]
