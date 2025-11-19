@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import { SectionBookmark } from '@/types/course';
 import { courseService } from '@/services/courseService';
 import { useAuth } from '@/context/AuthContext';
@@ -79,12 +79,12 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editField, setEditField] = useState<'title' | 'notes' | null>(null);
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   // const { user } = useAuth(); // Will Fix Later
 
   useEffect(() => {
     const loadBookmarks = async () => {
       let userId = '691c7c20cd9a938e4f8b1592';
-      //if (!courseId || !user?._id) {
       if (!courseId) {
         setBookmarks([]);
         setLoading(false);
@@ -95,16 +95,7 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
         setLoading(true);
         setError(null);
         const bookmarksData = await courseService.getCourseBookmarks(courseId, userId);
-        
-        // Sort by position or creation date
-        const sortedBookmarks = bookmarksData.sort((a, b) => {
-          if (a.position !== undefined && b.position !== undefined) {
-            return a.position - b.position;
-          }
-          return new Date(a.createdAt?.$date || 0).getTime() - new Date(b.createdAt?.$date || 0).getTime();
-        });
-        
-        setBookmarks(sortedBookmarks);
+        setBookmarks(bookmarksData);
       } catch (err) {
         console.error('Error loading bookmarks:', err);
         setError('Failed to load bookmarks.');
@@ -115,6 +106,31 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
 
     loadBookmarks();
   }, [courseId]);
+
+  // Use useMemo to sort bookmarks efficiently
+  const sortedBookmarks = useMemo(() => {
+    return [...bookmarks].sort((a, b) => {
+      const getDate = (bookmark: SectionBookmark): Date => {
+        const dateStr = typeof bookmark.createdAt === 'string' 
+          ? bookmark.createdAt 
+          : bookmark.createdAt?.$date;
+        return new Date(dateStr || 0);
+      };
+
+      const dateA = getDate(a);
+      const dateB = getDate(b);
+      
+      if (sortOrder === 'newest') {
+        return dateB.getTime() - dateA.getTime(); // Newest first
+      } else {
+        return dateA.getTime() - dateB.getTime(); // Oldest first
+      }
+    });
+  }, [bookmarks, sortOrder]);
+
+  const handleSortToggle = () => {
+    setSortOrder(current => current === 'newest' ? 'oldest' : 'newest');
+  };
 
   const handleEditStart = (bookmarkId: string, field: 'title' | 'notes') => {
     setEditingId(bookmarkId);
@@ -186,6 +202,10 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
     }
   };
 
+  // Calculate counts from sorted bookmarks
+  const activeCount = sortedBookmarks.filter(bookmark => bookmark.isActive).length;
+  const totalCount = sortedBookmarks.length;
+
   if (loading) {
     return (
       <div className="flex align-items-center justify-content-center min-h-10rem">
@@ -220,53 +240,40 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
 
   return (
     <div className="flex flex-column gap-4">
-      {/* Active Bookmarks */}
-      <div>
-        <h4 className="font-semibold text-lg text-900 mb-3">Active Bookmarks</h4>
-        <div className="flex flex-column gap-3">
-          {bookmarks
-            .filter(bookmark => bookmark.isActive)
-            .map((bookmark) => (
-              <BookmarkCard
-                key={bookmark._id}
-                bookmark={bookmark}
-                isEditing={editingId === bookmark._id}
-                editField={editField}
-                onEditStart={handleEditStart}
-                onEditSave={handleEditSave}
-                onEditCancel={handleEditCancel}
-                onToggleActive={handleToggleActive}
-                onDelete={handleDelete}
-                formatDate={formatDate}
-              />
-            ))}
-        </div>
+      {/* Sorting Header */}
+      <div className="flex align-items-center justify-content-between">
+        <h4 className="font-semibold text-lg text-900 m-0">
+          Active Bookmarks ({activeCount} of {totalCount})
+        </h4>
+        <button
+          onClick={handleSortToggle}
+          className="p-button p-component p-button-text p-button-plain p-button-sm flex align-items-center gap-2"
+          title={`Sort by date: ${sortOrder === 'newest' ? 'Newest First' : 'Oldest First'}`}
+        >
+          <i className={`pi ${sortOrder === 'newest' ? 'pi-sort-amount-down' : 'pi-sort-amount-up'}`}></i>
+          <span className="text-sm">
+            {sortOrder === 'newest' ? 'Newest First' : 'Oldest First'}
+          </span>
+        </button>
       </div>
 
-      {/* Inactive Bookmarks */}
-      {bookmarks.some(bookmark => !bookmark.isActive) && (
-        <div>
-          <h4 className="font-semibold text-lg text-900 mb-3">Inactive Bookmarks</h4>
-          <div className="flex flex-column gap-3">
-            {bookmarks
-              .filter(bookmark => !bookmark.isActive)
-              .map((bookmark) => (
-                <BookmarkCard
-                  key={bookmark._id}
-                  bookmark={bookmark}
-                  isEditing={editingId === bookmark._id}
-                  editField={editField}
-                  onEditStart={handleEditStart}
-                  onEditSave={handleEditSave}
-                  onEditCancel={handleEditCancel}
-                  onToggleActive={handleToggleActive}
-                  onDelete={handleDelete}
-                  formatDate={formatDate}
-                />
-              ))}
-          </div>
-        </div>
-      )}
+      {/* All Bookmarks in single list - using sortedBookmarks */}
+      <div className="flex flex-column gap-3">
+        {sortedBookmarks.map((bookmark) => (
+          <BookmarkCard
+            key={bookmark._id}
+            bookmark={bookmark}
+            isEditing={editingId === bookmark._id}
+            editField={editField}
+            onEditStart={handleEditStart}
+            onEditSave={handleEditSave}
+            onEditCancel={handleEditCancel}
+            onToggleActive={handleToggleActive}
+            onDelete={handleDelete}
+            formatDate={formatDate}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -298,15 +305,54 @@ const BookmarkCard = ({
     <div className={`border-round border-1 surface-border p-4 transition-all transition-duration-200 ${
       bookmark.isActive ? 'bg-white' : 'bg-gray-50 opacity-60'
     }`}>
-      {/* Header */}
+      {/* Header - Modified layout */}
       <div className="flex align-items-center justify-content-between mb-3">
-        <div className="flex align-items-center gap-2">
-          <i className={`pi pi-bookmark ${bookmark.isActive ? 'text-primary-500' : 'text-color-secondary'}`}></i>
-          <span className="text-xs text-color-secondary">
-            Created: {formatDate(bookmark.createdAt)}
-          </span>
+        <div className="flex align-items-center gap-3 flex-1">
+          {/* Bookmark icon - YELLOW only for active bookmarks */}
+          <i 
+            className={`pi pi-bookmark text-xl ${
+              bookmark.isActive ? 'text-yellow-500' : 'text-color-secondary'
+            }`}
+            title={bookmark.isActive ? 'Active bookmark' : 'Inactive bookmark'}
+          ></i>
+          
+          {/* Title section with inline editing */}
+          <div className="flex-1">
+            {isEditing && editField === 'title' ? (
+              <InlineEditField
+                value={bookmark.title}
+                onSave={(value) => onEditSave(bookmark._id, 'title', value)}
+                onCancel={onEditCancel}
+                placeholder="Enter bookmark title..."
+              />
+            ) : (
+              <div className="flex align-items-center gap-3 flex-wrap">
+                <div 
+                  className="font-semibold text-900 cursor-pointer hover:text-primary-600 transition-colors"
+                  onClick={() => onEditStart(bookmark._id, 'title')}
+                  title="Click to edit title"
+                >
+                  {bookmark.title}
+                </div>
+                
+                {/* Create Datetime with calendar icon */}
+                <div className="flex align-items-center gap-1 text-xs text-color-secondary">
+                  <i className="pi pi-calendar text-xs"></i>
+                  <span>{formatDate(bookmark.createdAt)}</span>
+                </div>
+
+                {/* Edit pencil icon */}
+                <i 
+                  className="pi pi-pencil text-xs text-color-secondary cursor-pointer hover:text-primary-600"
+                  onClick={() => onEditStart(bookmark._id, 'title')}
+                  title="Edit title"
+                ></i>
+              </div>
+            )}
+          </div>
         </div>
         
+        {/* Action buttons - Delete and Toggle Active */}
         <div className="flex align-items-center gap-1">
           {/* Toggle Active/Inactive */}
           <button
@@ -328,28 +374,6 @@ const BookmarkCard = ({
             <i className="pi pi-trash"></i>
           </button>
         </div>
-      </div>
-
-      {/* Title */}
-      <div className="mb-3">
-        <div className="text-sm text-color-secondary mb-1">Title</div>
-        {isEditing && editField === 'title' ? (
-          <InlineEditField
-            value={bookmark.title}
-            onSave={(value) => onEditSave(bookmark._id, 'title', value)}
-            onCancel={onEditCancel}
-            placeholder="Enter bookmark title..."
-          />
-        ) : (
-          <div 
-            className="font-semibold text-900 cursor-pointer hover:text-primary-600 transition-colors"
-            onClick={() => onEditStart(bookmark._id, 'title')}
-            title="Click to edit title"
-          >
-            {bookmark.title}
-            <i className="pi pi-pencil ml-2 text-xs text-color-secondary"></i>
-          </div>
-        )}
       </div>
 
       {/* Notes */}
@@ -394,4 +418,4 @@ const BookmarkCard = ({
       )}
     </div>
   );
-};
+}
