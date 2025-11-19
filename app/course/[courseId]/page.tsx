@@ -8,6 +8,8 @@ import CoursePlayer from '@/component/CoursePlayer';
 import CourseOverview from '@/component/CourseOverview';
 import CourseSections from '@/component/CourseSections';
 import CourseResources from '@/component/CourseResources';
+import CourseBookmarks from '@/component/CourseBookmarks';
+
 
 function htmlToPlainBulletText(html: string): string {
   if (!html) return '';
@@ -28,7 +30,7 @@ export default function CourseDetailPage() {
   const [course, setCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'content' | 'resources'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'content' | 'resources' | 'bookmarks' >('overview');
   const courseImgBaseURL = `http://localhost:4000/api/video`; // Pick from .env'
   useEffect(() => {
     const loadCourseData = async () => {
@@ -53,7 +55,7 @@ export default function CourseDetailPage() {
   const formatCourseSize = (sizeBytes: any): string => {
     try {
       let size: number;
-      
+
       if (sizeBytes && typeof sizeBytes === 'object' && sizeBytes.$numberLong) {
         size = parseInt(sizeBytes.$numberLong);
       } else if (typeof sizeBytes === 'number') {
@@ -63,7 +65,7 @@ export default function CourseDetailPage() {
       } else {
         size = 0;
       }
-      
+
       if (size === 0) return '0 Bytes';
       const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
       const i = Math.floor(Math.log(size) / Math.log(1024));
@@ -106,7 +108,7 @@ export default function CourseDetailPage() {
       <div className="card">
         <div className="text-center py-8">
           <div className="text-color-secondary text-lg mb-4">Course not found</div>
-          <button 
+          <button
             onClick={() => router.push('/')}
             className="p-button p-component"
           >
@@ -136,11 +138,11 @@ export default function CourseDetailPage() {
               ) : (
                 <div className="w-12rem h-9rem surface-ground border-round border-1 surface-border flex align-items-center justify-content-center">
                   <img
-                    src={`../No_Image_${Math.floor(Math.random() * 10 ) + 1}.png`}
+                    src={`../No_Image_${Math.floor(Math.random() * 10) + 1}.png`}
                     alt={course.title}
                     className="max-h-full max-w-full object-contain"
                   />                </div>
-                )}
+              )}
             </div>
 
             {/* Course Info */}
@@ -173,7 +175,7 @@ export default function CourseDetailPage() {
               </div>
 
               <div className="flex gap-3">
-                <button 
+                <button
                   onClick={() => router.push('/')}
                   className="p-button p-component p-button-text mr-3"
                 >
@@ -203,14 +205,14 @@ export default function CourseDetailPage() {
             {[
               { id: 'overview', label: 'Overview' },
               { id: 'content', label: 'Course Content' },
-              { id: 'resources', label: 'Resources' }
+              { id: 'resources', label: 'Resources' },
+              { id: 'bookmarks', label: 'Bookmarks' }
             ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
-                className={`p-button p-component p-button-text ${
-                  activeTab === tab.id ? 'p-button-primary' : ''
-                }`}
+                className={`p-button p-component p-button-text ${activeTab === tab.id ? 'p-button-primary' : ''
+                  }`}
               >
                 <span className="p-button-label">{tab.label}</span>
               </button>
@@ -244,6 +246,22 @@ export default function CourseDetailPage() {
             <CourseResources courseId={courseId} course={course} />
           </div>
         )}
+
+        {/* // Add the bookmarks tab content */}
+        {activeTab === 'bookmarks' && (
+          <div className="card">
+            <div className="border-bottom-1 surface-border pb-4 mb-4">
+              <h3 className="text-xl font-semibold mb-2">Course Bookmarks</h3>
+              <p className="text-color-secondary m-0">
+                Your saved bookmarks and notes for this course
+              </p>
+            </div>
+            <CourseBookmarks courseId={courseId} />
+          </div>
+        )}
+
+
+
       </div>
     </div>
   );
