@@ -308,17 +308,33 @@ export class CourseService {
   }
 // == End Updated code
 
-  async updateContinueWatchingProgress(
-    continueWatchingId: string,
-    currentTime: number,
-    progressPercentage: number
-  ) {
+  async updateContinueWatchingProgress(progressData: Partial<ContinueWatching>) {
+    console.log(progressData);
+   try {
+      const response = await apiService.post<ContinueWatching>('/continue-watching', progressData);
+      return response;
+    } catch (error) {
+      console.error('Error creating course:', error);
+      throw error;
+    }
 
   }
+
+  // async createCourse(courseData: Partial<Course>): Promise<Course> {
+  //   try {
+  //     const response = await apiService.post<Course>('/courses', courseData);
+  //     return response;
+  //   } catch (error) {
+  //     console.error('Error creating course:', error);
+  //     throw error;
+  //   }
+  // }
 
   async deleteContinueWatching(continueWatchingId: string) {
 
   }
 }
+
+
 
 export const courseService = new CourseService();
