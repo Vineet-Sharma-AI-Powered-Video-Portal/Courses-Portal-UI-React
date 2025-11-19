@@ -7,14 +7,14 @@ export class CourseService {
       console.log('Fetching courses from API...');
       const response = await apiService.get<any>(`/courses?skip=${skip}&limit=${limit}`);
       console.log('API Response:', response);
-      
+
       // Log the actual response structure to debug
       console.log('Response keys:', Object.keys(response));
       console.log('Response type:', typeof response);
-      
+
       // Handle different possible response structures
       let courses: Course[] = [];
-      
+
       if (Array.isArray(response)) {
         // If response is directly an array
         courses = response;
@@ -30,7 +30,7 @@ export class CourseService {
       } else {
         console.log('Unexpected response structure:', response);
       }
-      
+
       return {
         courses: courses,
         total: response.total || courses.length,
@@ -53,10 +53,10 @@ export class CourseService {
       console.log('Searching courses with query:', query);
       const response = await apiService.get<any>(`/courses/search/${encodeURIComponent(query)}?skip=${skip}&limit=${limit}`);
       console.log('Search API Response:', response);
-      
+
       // Use the same logic as getCourses
       let courses: Course[] = [];
-      
+
       if (Array.isArray(response)) {
         courses = response;
       } else if (response.data && Array.isArray(response.data)) {
@@ -64,7 +64,7 @@ export class CourseService {
       } else if (response.courses && Array.isArray(response.courses)) {
         courses = response.courses;
       }
-      
+
       return {
         courses: courses,
         total: response.total || courses.length,
@@ -82,7 +82,7 @@ export class CourseService {
     }
   }
 
-async getCourseById(courseId: string): Promise<Course> {
+  async getCourseById(courseId: string): Promise<Course> {
     try {
       const response = await apiService.get<Course>(`/courses/${courseId}`);
       return response;
@@ -152,6 +152,57 @@ async getCourseById(courseId: string): Promise<Course> {
     }
   }
 
+  // Add to your existing courseService
+
+  async getCourseBookmarks(courseId: string, userId: string): Promise<SectionBookmark[]> {
+    console.log(`Request : ${courseId} - ${userId}`)
+    try {
+      const response = await apiService.get<SectionBookmark[]>(`/bookmarks?course_id=${courseId}&userId=${userId}`);
+      return response;
+    } catch (error) {
+      console.error('Error fetching course bookmarks:', error);
+      throw error;
+    }
+  }
+
+  async createBookmark(bookmarkData: Partial<SectionBookmark>): Promise<SectionBookmark> {
+    try {
+      const response = await apiService.post<SectionBookmark>('/bookmarks', bookmarkData);
+      return response;
+    } catch (error) {
+      console.error('Error creating bookmark:', error);
+      throw error;
+    }
+  }
+
+  async updateBookmark(bookmarkId: string, bookmarkData: Partial<SectionBookmark>): Promise<SectionBookmark> {
+    try {
+      const response = await apiService.put<SectionBookmark>(`/bookmarks/${bookmarkId}`, bookmarkData);
+      return response;
+    } catch (error) {
+      console.error('Error updating bookmark:', error);
+      throw error;
+    }
+  }
+
+  async deleteBookmark(bookmarkId: string): Promise<void> {
+    try {
+      await apiService.delete<void>(`/bookmarks/${bookmarkId}`);
+    } catch (error) {
+      console.error('Error deleting bookmark:', error);
+      throw error;
+    }
+  }
+
+  async toggleBookmarkActive(bookmarkId: string, isActive: boolean): Promise<SectionBookmark> {
+    try {
+      const response = await apiService.put<SectionBookmark>(`/bookmarks/${bookmarkId}`, { isActive });
+      return response;
+    } catch (error) {
+      console.error('Error toggling bookmark:', error);
+      throw error;
+    }
+  }
 }
 
 export const courseService = new CourseService();
