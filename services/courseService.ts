@@ -247,7 +247,7 @@ export class CourseService {
         })
       );
 
-      console.log('Continue Watching with courses:', continueWatchingWithCourses);
+      //console.log('Continue Watching with courses:', continueWatchingWithCourses);
       return continueWatchingWithCourses;
 
     } catch (error) {
