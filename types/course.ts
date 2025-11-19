@@ -145,3 +145,35 @@ export interface SectionBookmark {
     $oid: string;
   };
 }
+
+export interface ContinueWatching {
+  _id: string;
+  userId: string;
+  courseId: string;
+  sectionId: string;
+  contentId: string;
+  title: string;
+  description: string;
+  thumbnail: string;
+  currentTime: number;
+  duration: number;
+  progressPercentage: number;
+  lastWatchedAt: string;
+  completed: boolean;
+  isActive: boolean;
+  deviceInfo: {
+    platform: string;
+    browser: string;
+    deviceType: string;
+    userAgent: string;
+    ipAddress: string;
+    isMobile: boolean;
+    isTablet: boolean;
+    isDesktop: boolean;
+  };
+  createdAt: string;
+  updatedAt: string;
+  createdBy: string;
+  updatedBy: string;
+  course?: Course; // Populated course details
+}
