@@ -30,15 +30,18 @@ export default function CoursePlayer({ course, userId = '691c7c20cd9a938e4f8b159
     if (!active._id || !courseId || !userId || currentTime === lastSavedTimeRef.current) {
       return;
     }
-
+    console.log(active);
     try {
       const progressData = {
         userId,
         courseId,
         sectionId: active.sectionId || active._id,
         contentId: active._id,
-        title: active.videoFilename || active.title || 'Untitled Video',
-        description: active.description || `Video from ${course?.title || 'Unknown Course'}`,
+        courserTitle: active.courseTitle,
+        sectionTitle: active.section,
+        videoTitle: active.videoFilename,
+        videoFile: active.videoFilename,
+        description: active.description || `${course?.title || 'Unknown Course'}`,
         thumbnail: active.thumbnail || course?.courseImg || '',
         currentTime: Math.floor(currentTime),
         duration: Math.floor(duration),
