@@ -398,7 +398,7 @@ const BookmarkCard = ({
         </div>
       </div>
 
-// In the BookmarkCard component, update the notes display section:
+{/* In the BookmarkCard component, update the notes display section: */}
 
       {/* Notes Section */}
       <div className="mb-3">
