@@ -54,9 +54,7 @@ export default function VideoList({ index, handleVideoClick, courseId, userId })
   }, [courseId, userId, token]);
 
   const isBookmarked = (contentId) =>
-    //bookmarks.some((b) => b.contentId === contentId );// && b.isActive);
-    bookmarks.some((b) => b.contentId === contentId && b.isActive);
-
+    bookmarks.some((b) => b.contentId === contentId );// && b.isActive);
 
   const toggleBookmark = async (video) => {
     if (!token) {
@@ -68,22 +66,12 @@ export default function VideoList({ index, handleVideoClick, courseId, userId })
       const existing = bookmarks.find(
         (b) => b.sectionId === video._id
       );
-
+ 
       if (existing) {
-        //await fetchWithAuth(`http://localhost:8000/api/v1/bookmarks/${existing._id}?permanent=false`, {
-        await fetchWithAuth(`http://localhost:8000/api/v1/bookmarks/${existing._id}`, {
-          method: 'PUT',
-          body: `{"isActive": ${!existing.isActive}}`
-        }
-        );
-
-        setBookmarks(prev =>
-          prev.map(b =>
-            b._id.toString() === existing._id.toString()
-              ? { ...b, isActive: !b.isActive }
-              : b
-          )
-        );
+         await fetchWithAuth(`http://localhost:8000/api/v1/bookmarks/${existing._id}?permanent=true`, {
+           method: 'DELETE',
+        });
+        setBookmarks((prev) => prev.filter((b) => b._id !== existing._id));
       } else {
         const payload = {
           userId,

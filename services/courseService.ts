@@ -1,9 +1,6 @@
 import { apiService } from './api';
 import { Course, CourseResponse, CourseContent, CourseSectionAssets, SectionBookmark, ContinueWatching } from '@/types/course';
 
-export interface ContinueWatchingWithCourse extends ContinueWatching {
-  course?: any; // Course details will be populated
-}
 
 export class CourseService {
   async getCourses(skip: number = 0, limit: number = 10): Promise<CourseResponse> {
@@ -222,33 +219,33 @@ export class CourseService {
   // }
 
 // Update code
-  async getContinueWatchingByUserId(userId: string, limit: number = 20, include_completed: boolean = true): Promise<ContinueWatchingWithCourse[]> {
+  async getContinueWatchingByUserId(userId: string, limit: number = 20, include_completed: boolean = true): Promise<ContinueWatching[]> {
     try {
       const response = await apiService.get<ContinueWatching[]>(`/continue-watching/user/${userId}?limit=${limit}&include_completed=${include_completed}`);
       console.log('Continue Watching raw response:', response);
 
-      // Process each continue watching item to include course details
-      const continueWatchingWithCourses = await Promise.all(
-        response.map(async (item: ContinueWatching) => {
-          try {
-            const course = await this.getCourseById(item.courseId);
-            return {
-              ...item,
-              course: course
-            } as ContinueWatchingWithCourse;
-          } catch (error) {
-            console.error(`Error fetching course details for course_id ${item.courseId}:`, error);
-            // Return the item without course details if there's an error
-            return {
-              ...item,
-              course: undefined
-            } as ContinueWatchingWithCourse;
-          }
-        })
-      );
+      // // Process each continue watching item to include course details
+      // const continueWatchingWithCourses = await Promise.all(
+      //   response.map(async (item: ContinueWatching) => {
+      //     try {
+      //       const course = await this.getCourseById(item.courseId);
+      //       return {
+      //         ...item,
+      //         course: course
+      //       } as ContinueWatchingWithCourse;
+      //     } catch (error) {
+      //       console.error(`Error fetching course details for course_id ${item.courseId}:`, error);
+      //       // Return the item without course details if there's an error
+      //       return {
+      //         ...item,
+      //         course: undefined
+      //       } as ContinueWatchingWithCourse;
+      //     }
+      //   })
+      // );
 
       //console.log('Continue Watching with courses:', continueWatchingWithCourses);
-      return continueWatchingWithCourses;
+      return response;
 
     } catch (error) {
       console.error('Error fetching Continue watching by user ID:', error);
@@ -257,7 +254,7 @@ export class CourseService {
   }
 
   // Alternative method if you want to handle single items
-  async getContinueWatchingWithCourse(continueWatchingId: string): Promise<ContinueWatchingWithCourse> {
+  async getContinueWatching(continueWatchingId: string): Promise<ContinueWatching> {
     try {
       const response = await apiService.get<ContinueWatching>(`/continue-watching/${continueWatchingId}`);
       
