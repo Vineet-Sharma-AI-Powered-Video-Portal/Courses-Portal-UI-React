@@ -106,10 +106,9 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   // const { user } = useAuth(); // Will Fix Later
   const { token, isAuthenticated, user, setToken, setUser } = useAuth();
-
+  const userId = user?._id;
   useEffect(() => {
     const loadBookmarks = async () => {
-      let userId = user?._id //'691c7c20cd9a938e4f8b1592';
       if (!courseId) {
         setBookmarks([]);
         setLoading(false);
@@ -185,9 +184,9 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
     setEditField(null);
   };
 
-  const handleToggleActive = async (bookmarkId: string, currentActive: boolean) => {
+  const handleToggleActive = async (bookmarkId: string, currentActive: boolean) => {    
     try {
-      const updatedBookmark = await courseService.toggleBookmarkActive(bookmarkId, !currentActive);
+      const updatedBookmark = await courseService.toggleBookmarkActive(bookmarkId, !currentActive, userId);
 
       setBookmarks(prev =>
         prev.map(bookmark =>

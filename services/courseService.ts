@@ -192,9 +192,11 @@ export class CourseService {
     }
   }
 
-  async toggleBookmarkActive(bookmarkId: string, isActive: boolean): Promise<SectionBookmark> {
+  async toggleBookmarkActive(bookmarkId: string, isActive: boolean, userId: string): Promise<SectionBookmark> {
     try {
-      const response = await apiService.put<SectionBookmark>(`/bookmarks/${bookmarkId}`, { isActive });
+      const response = await apiService.put<SectionBookmark>(`/bookmarks/${bookmarkId}`, 
+        { isActive, userId }
+      );
       return response;
     } catch (error) {
       console.error('Error toggling bookmark:', error);

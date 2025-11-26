@@ -79,7 +79,7 @@ export default function VideoList({ index, handleVideoClick, courseId, userId })
         console.log("Update Bookmark");
 
       if (existing) {
-        //await fetchWithAuth(`http://localhost:8000/api/v1/bookmarks/${existing._id}?permanent=false`, {
+        // TODO - use toggleBookmarkActive in courseService
         await fetchWithAuth(`http://192.168.1.8:8000/api/v1/bookmarks/${existing._id}`, {
           method: 'PUT',
           body: `{"isActive": "${!existing.isActive}", "userId":"${userId}"}`
