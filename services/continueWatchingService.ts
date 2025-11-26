@@ -39,6 +39,7 @@ export const continueWatchingService = {
   // Get all continue watching items for current user
   async getContinueWatching(): Promise<ContinueWatchingWithCourse[]> {
     const response = await fetchWithAuth('/api/continue-watching');
+    console.log('Here');
     if (!response.ok) {
       throw new Error('Failed to fetch continue watching items');
     }

@@ -113,7 +113,7 @@ export class CourseService {
   // BUG -- In case of incorrect course id its ignoring it. Fix to API
   async getSectionBookmarks(courseId: string, userId: string): Promise<SectionBookmark[]> {
     try {
-      const response = await apiService.get<SectionBookmark[]>(`/bookmarks?course_id=${courseId}&userId=${userId}`);
+      const response = await apiService.get<SectionBookmark[]>(`/bookmarks?course_id=${courseId}&user_id=${userId}`);
       return response;
     } catch (error) {
       console.error('Error fetching section bookmarks:', error);
@@ -155,7 +155,7 @@ export class CourseService {
   async getCourseBookmarks(courseId: string, userId: string): Promise<SectionBookmark[]> {
     console.log(`Request : ${courseId} - ${userId}`)
     try {
-      const response = await apiService.get<SectionBookmark[]>(`/bookmarks?course_id=${courseId}&userId=${userId}`);
+      const response = await apiService.get<SectionBookmark[]>(`/bookmarks?course_id=${courseId}&user_id=${userId}`);
       return response;
     } catch (error) {
       console.error('Error fetching course bookmarks:', error);

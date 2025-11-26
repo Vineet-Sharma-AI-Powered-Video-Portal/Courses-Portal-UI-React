@@ -6,7 +6,7 @@ import { useAuth } from '@/context/AuthContext';
 export default function TokenModal() {
   const [showModal, setShowModal] = useState(false);
   const [inputToken, setInputToken] = useState('');
-  const { token, setToken } = useAuth();
+  const { token, isAuthenticated, user, setToken, setUser } = useAuth();
 
   useEffect(() => {
     setInputToken(token || '');
@@ -15,10 +15,37 @@ export default function TokenModal() {
   const saveToken = () => {
     if (!inputToken) return alert('Please enter a token');
     setToken(inputToken);
-    //alert('Token saved!');
     setShowModal(false);
   };
 
+  const setDefauleUser = () =>
+  {
+    console.log('Setting Tken')
+
+    let moquser = JSON.parse(`{
+            "_id": "6925bc3fe99ada6b1d519a83",
+            "provider": "google",
+            "email": "kundusudeshna.pune@gmail.com",
+            "name": "Sudeshna Kundu",
+            "first_name": "Sudeshna",
+            "last_name": "Kundu",
+            "picture": "https://lh3.googleusercontent.com/a/ACg8ocKbx5QXcNHgigbPeJ_rID1TwF7EKL5XRtUKdBqhuWOHqk-Bbf2S=s96-c",
+            "locale": "",
+            "is_active": true,
+            "last_login": "2025-11-25T19:25:01.616000",
+            "created_at": "2025-11-25T14:25:03.687000",
+            "updated_at": "2025-11-25T19:25:01.616000",
+            "roles": [
+                "learner"
+            ],
+            "is_admin": false
+        }`);
+      console.log(moquser);
+    setUser(moquser);
+    setToken('');
+    //isAuthenticated=true;
+    console.log(user);
+  }
   return (
     <div>
       {/* Link to open modal */}
@@ -70,6 +97,9 @@ export default function TokenModal() {
               </button>
               <button onClick={saveToken} style={{ padding: '6px 12px' }}>
                 Save
+              </button>
+              <button onClick={setDefauleUser} style={{ padding: '6px 12px' }}>
+                Set Defaule User
               </button>
             </div>
           </div>

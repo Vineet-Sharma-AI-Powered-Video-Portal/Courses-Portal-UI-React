@@ -250,7 +250,8 @@ export default function CourseResources({ courseId , course}: CourseResourcesPro
   } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const courseImgBaseURL = `http://localhost:4000/api/video`; // Pick from .env
+  //const courseImgBaseURL = `http://localhost:4000/api/video`; // Pick from .env
+  const courseImgBaseURL = `http://192.168.1.8:4000/api/video`; // Pick from .env
 
   useEffect(() => {
     //console.log(course);

@@ -9,6 +9,7 @@ import CourseOverview from '@/component/CourseOverview';
 import CourseSections from '@/component/CourseSections';
 import CourseResources from '@/component/CourseResources';
 import CourseBookmarks from '@/component/CourseBookmarks';
+import { useAuth } from '@/context/AuthContext';
 
 
 function htmlToPlainBulletText(html: string): string {
@@ -31,7 +32,12 @@ export default function CourseDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'content' | 'resources' | 'bookmarks' >('overview');
-  const courseImgBaseURL = `http://localhost:4000/api/video`; // Pick from .env'
+  const { token, isAuthenticated, user, setToken, setUser } = useAuth();
+  //const userId = '691c7c20cd9a938e4f8b1592' ;//user?._id;
+  const userId = user?._id;
+  //alert("Page" + user?._id);
+  //const courseImgBaseURL = `http://localhost:4000/api/video`; // Pick from .env'
+  const courseImgBaseURL = `http://192.168.1.8:4000/api/video`; // Pick from .env'
   useEffect(() => {
     const loadCourseData = async () => {
       try {
@@ -195,7 +201,7 @@ export default function CourseDetailPage() {
       </div>
 
       <div className="col-12">
-        <CoursePlayer course={course} courseId={course._id} />
+        <CoursePlayer course={course} courseId={course._id} userId={userId} />
       </div>
 
       {/* Tab Navigation */}

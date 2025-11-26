@@ -6,7 +6,7 @@ import VideoList from './VideoList';
 import Transcript from './Transcript';
 import { courseService } from '@/services/courseService';
 
-export default function CoursePlayer({ course, userId = '691c7c20cd9a938e4f8b1592', courseId }) {
+export default function CoursePlayer({ course, userId, courseId}) {
   const [index, setIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -17,14 +17,17 @@ export default function CoursePlayer({ course, userId = '691c7c20cd9a938e4f8b159
   const [active, setActive] = useState({});
   const progressIntervalRef = useRef(null);
   const lastSavedTimeRef = useRef(0);
-
-  const videoBaseURL = `http://localhost:4000/api/video/${active.courseTitle}/${active.section}/`;
+  //alert("Course Player " + userId)
+  //const videoBaseURL = `http://localhost:4000/api/video/${active.courseTitle}/${active.section}/`;
+  const videoBaseURL = `http://192.168.1.8:4000/api/video/${active.courseTitle}/${active.section}/`;
+  
   const videoUrl =
     active.youTubeURL ||
     active.youTubePlayListURL ||
     `${videoBaseURL}/${active.videoFilename}` ||
     'https://samplelib.com/lib/preview/mp4/sample-5s.mp4';
 
+    //userId = '691c7c20cd9a938e4f8b1592';
   // Save progress to continueWatching collection
   const saveProgress = useCallback(async () => {
     if (!active._id || !courseId || !userId || currentTime === lastSavedTimeRef.current) {
@@ -65,9 +68,9 @@ export default function CoursePlayer({ course, userId = '691c7c20cd9a938e4f8b159
       }
 
       // Set up new interval to save every 60 seconds
-      progressIntervalRef.current = setInterval(() => {
-        saveProgress();
-      }, 5000); // 60 seconds
+      // progressIntervalRef.current = setInterval(() => {
+      //   saveProgress();
+      // }, 5000); // 60 seconds
 
       // Save immediately when starting to play
       //saveProgress();

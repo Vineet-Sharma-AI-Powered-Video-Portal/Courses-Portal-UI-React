@@ -231,7 +231,7 @@ export default function MyCoursesPage() {
               <div className="text-xl font-bold text-orange-600">
                 {groupedCourses.flatMap(group => group.items)
                   .sort((a, b) => new Date(b.lastWatchedAt).getTime() - new Date(a.lastWatchedAt).getTime())[0]
-                  ?.title.split(' ').slice(0, 2).join(' ') || 'None'}
+                  ?.courserTitle.split(' ').slice(0, 2).join(' ') || 'None'}
               </div>
               <div className="text-xs text-gray-600">Recent</div>
             </div>

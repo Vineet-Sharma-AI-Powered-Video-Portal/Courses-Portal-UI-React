@@ -1,12 +1,25 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 import { useRouter } from 'next/navigation';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Button } from 'primereact/button';
 
 const ErrorPage = () => {
     const router = useRouter();
+    //const search = window.location.search;
+    //const params = new URLSearchParams(search);
+    //const token = params.get('access_token');
+    //window.localStorage.setItem("token", token);
+    //window.localStorage.getItem('token')
+    let token = '';
+    useEffect(() => {
+        let search = window.location.search;
+        let params = new URLSearchParams(search);
+        let token = params.get('access_token');
+        console.log(token);
+    }, []); // Empty dependency array ensures it runs once after initial render
 
+    
     return (
         <div className="surface-ground flex align-items-center justify-content-center min-h-screen min-w-screen overflow-hidden">
             <div className="flex flex-column align-items-center justify-content-center">
@@ -22,7 +35,7 @@ const ErrorPage = () => {
                         <div className="flex justify-content-center align-items-center bg-pink-500 border-circle" style={{ height: '3.2rem', width: '3.2rem' }}>
                             <i className="pi pi-fw pi-exclamation-circle text-2xl text-white"></i>
                         </div>
-                        <h1 className="text-900 font-bold text-5xl mb-2">Error Occured</h1>
+                        <h1 className="text-900 font-bold text-5xl mb-2">Token is : {token}</h1>
                         <div className="text-600 mb-5">Something went wrong.</div>
                         <img src="/demo/images/error/asset-error.svg" alt="Error" className="mb-5" width="80%" />
                         <Button icon="pi pi-arrow-left" label="Go to Dashboard" text onClick={() => router.push('/')} />

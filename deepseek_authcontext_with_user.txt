@@ -1,0 +1,167 @@
+= Create /auth/callback page to revive token from URL "http://192.168.1.8:3000/auth/callbacl?access_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2OTI1YmMzZmU5OWFkYTZiMWQ1MTlhODMiLCJlbWFpbCI6Imt1bmR1c3VkZXNobmEucHVuZUBnbWFpbC5jb20iLCJuYW1lIjoiU3VkZXNobmEgS3VuZHUiLCJpc19hZG1pbiI6ZmFsc2UsInJvbGVzIjpbImxlYXJuZXIiXSwidG9rZW5fdHlwZSI6ImFjY2VzcyIsImlhdCI6MTc2NDA4NjgyNiwiZXhwIjoxNzY0MDg4NjI2fQ.zXuFVmn_eEfBRFAOu7NsBpTxbLtQ6XkFwkVgu6V4WmQ&refresh_token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2OTI1YmMzZmU5OWFkYTZiMWQ1MTlhODMiLCJlbWFpbCI6Imt1bmR1c3VkZXNobmEucHVuZUBnbWFpbC5jb20iLCJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImlhdCI6MTc2NDA4NjgyNiwiZXhwIjoxNzY0NjkxNjI2fQ.dRlaxYg0YKVXMRfq3SHLerfO681xa94ePNu4F-Y-TMU&token_type=bearer&user_id=6925bc3fe99ada6b1d519a83" ad
+- Task 
+  - Create a User Model
+  - Store token in AuthContext
+  - Fetch user Details using token and store from "http://localhost:8000/api/v1/auth/me" and store object in AuthContext
+  - Once token token stored, show success message, wait for 2 second and redirect to "/"
+
+- Requirment
+  - Make appropriate changes or create enirely new AuthContext
+
+= 
+`
+'use client';
+
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { getStoredToken, setStoredToken } from '@/utils/tokenStore';
+import {User}
+type AuthContextValue = {
+  token: string | null;
+  isAuthenticated: boolean;
+  setToken: (token: string | null) => void;
+};
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+type AuthProviderProps = {
+  children: React.ReactNode;
+};
+
+export function AuthProvider({ children }: AuthProviderProps) {
+  const [token, setTokenState] = useState<string | null>(null);
+
+  useEffect(() => {
+    const stored = getStoredToken();
+    setTokenState(stored);
+    setStoredToken(stored);
+  }, []);
+
+  const setToken = (value: string | null) => {
+    setTokenState(value);
+    setStoredToken(value);
+  };
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      token,
+      isAuthenticated: Boolean(token),
+      setToken,
+    }),
+    [token]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}
+
+`
+= Folder Structure
+
+├── app
+│   ├── admin
+│   │   ├── courses
+│   │   │   ├── [courseId]
+│   │   │   │   └── edit
+│   │   │   │       └── page.tsx
+│   │   │   ├── new
+│   │   │   │   └── page.tsx
+│   │   │   └── page.tsx
+│   │   ├── layout.tsx
+│   │   ├── pages
+│   │   └── page.tsx
+│   ├── api
+│   │   └── upload.ts
+│   ├── auth
+│   │   ├── access
+│   │   │   └── page.tsx
+│   │   ├── callback
+│   │   ├── error
+│   │   │   └── page.tsx
+│   │   └── login
+│   │       └── page.tsx
+│   ├── course
+│   │   ├── [courseId]
+│   │   │   └── page.tsx
+│   │   └── layout.tsx
+│   ├── favicon.ico
+│   ├── layout.tsx
+│   └── (main)
+│       ├── layout.tsx
+│       └── page.tsx
+├── CHANGELOG.md
+├── collections
+│   ├── bookmarks.json
+│   └── continueWatching.json
+├── component
+│   ├── CourseBookmarks.tsx
+│   ├── CourseCard.tsx
+│   ├── CourseContent.tsx
+│   ├── CourseList.tsx
+│   ├── CourseOverview.tsx
+│   ├── CoursePlayer.jsx
+│   ├── CourseResources.tsx
+│   ├── CourseSections.tsx
+│   ├── CourseTable.tsx
+│   ├── TokenModal.jsx
+│   ├── Transcript.jsx
+│   └── VideoList.jsx
+├── context
+│   └── AuthContext.tsx
+├── layout
+│   ├── AppConfig.tsx
+│   ├── AppFooter.tsx
+│   ├── AppMenuitem.tsx
+│   ├── AppMenu.tsx
+│   ├── AppSidebar.tsx
+│   ├── AppTopbar.tsx
+│   ├── context
+│   │   ├── layoutcontext.tsx
+│   │   └── menucontext.tsx
+│   ├── LayoutAdmin.tsx
+│   └── Layout.tsx
+├── types
+│   ├── course.ts
+│   ├── index.d.ts
+│   └── layout.d.ts
+└── utils
+    ├── fetchWithAuth.ts
+    ├── htmlHelper.ts
+    └── tokenStore.ts
+
+= User Mmodel
+  `users
+  [
+  {
+  "_id": {
+    "$oid": "691c7c20cd9a938e4f8b1592"
+  },
+  "provider": "google",
+  "provider_id": "101514957035503308779",
+  "email": "m.vineetsharma@gmail.com",
+  "name": "Vineet Sharma",
+  "first_name": "Vineet",
+  "last_name": "Sharma",
+  "picture": "https://lh3.googleusercontent.com/a/ACg8ocL1rXXeJeecReoYJVHYOxpWVEqW7JOxKWHyZiQX0IKsdwF0-n5r=s96-c",
+  "locale": "",
+  "is_active": true,
+  "last_login": {
+    "$date": "2025-11-25T14:19:14.106Z"
+  },
+  "created_at": {
+    "$date": "2025-11-18T14:01:04.737Z"
+  },
+  "updated_at": {
+    "$date": "2025-11-25T14:19:14.106Z"
+  },
+  "roles": [
+    "admin"
+  ],
+  "is_admin": true
+}]'

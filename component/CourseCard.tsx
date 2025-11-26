@@ -6,8 +6,8 @@ interface CourseCardProps {
 }
 
 export default function CourseCard({ course }: CourseCardProps) {
-  let courseImgBaseURL = `http://localhost:4000/api/video`; // Pick from .env'
-
+  //let courseImgBaseURL = `http://localhost:4000/api/video`; // Pick from .env'
+  let courseImgBaseURL = `http://192.168.1.8:4000/api/video`
   const formatFileSize = (sizeBytes: any): string => {
     try {
       let size: number;

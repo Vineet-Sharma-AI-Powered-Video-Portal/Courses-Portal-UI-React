@@ -105,10 +105,11 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
   const [editField, setEditField] = useState<'title' | 'notes' | null>(null);
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   // const { user } = useAuth(); // Will Fix Later
+  const { token, isAuthenticated, user, setToken, setUser } = useAuth();
 
   useEffect(() => {
     const loadBookmarks = async () => {
-      let userId = '691c7c20cd9a938e4f8b1592';
+      let userId = user?._id //'691c7c20cd9a938e4f8b1592';
       if (!courseId) {
         setBookmarks([]);
         setLoading(false);

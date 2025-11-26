@@ -152,7 +152,7 @@ export interface ContinueWatching {
   courseId: string;
   sectionId: string;
   contentId: string;
-  title: string;
+  courserTitle: string;
   description: string;
   thumbnail: string;
   currentTime: number;

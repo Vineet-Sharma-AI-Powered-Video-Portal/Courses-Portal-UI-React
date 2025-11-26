@@ -14,6 +14,7 @@ export default function Transcript({ active, currentTime, handleSeek }) {
   const activeLine = parsedTranscript.find((l) => currentTime >= l.start && currentTime <= l.end);
 
   // --- fetch transcript ---
+
   useEffect(() => {
     if (!active?._id || !token) {
       setParsedTranscript([]);
@@ -27,7 +28,9 @@ export default function Transcript({ active, currentTime, handleSeek }) {
         setLoading(true);
         setParsedTranscript([]);
         const res = await fetchWithAuth(
-          `http://localhost:8000/api/v1/course-contents/${active._id}`,
+          //`http://localhost:8000/api/v1/course-contents/${active._id}`,
+          `http://192.168.1.8:8000/api/v1/course-contents/${active._id}`,
+          
           {
             method: 'GET',
             headers: {

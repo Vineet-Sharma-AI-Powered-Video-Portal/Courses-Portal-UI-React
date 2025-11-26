@@ -8,20 +8,25 @@ export default function VideoList({ index, handleVideoClick, courseId, userId })
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [bookmarks, setBookmarks] = useState([]);
-  const { token } = useAuth();
+  const { token, user, isAuthenticated } = useAuth();
+  //userId ='691c7c20cd9a938e4f8b1592';
+  //alert("VideoList " + userId +isAuthenticated) ;//= "691c7c20cd9a938e4f8b1592"; 
 
+  
   //const token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2OTBlYjMxYWMxYjExYTVkYTAyNGE3YzgiLCJlbWFpbCI6Im0udmluZWV0c2hhcm1hQGdtYWlsLmNvbSIsImlzX2FkbWluIjpmYWxzZSwiZXhwIjoxNzYyODY0NzUzfQ.-NmDJaO9iyy92b4Xb7TUlojjsbYyeUwZ26UR30ff-5E`
   useEffect(() => {
     const fetchVideos = async () => {
-      if (!token) {
+      if (isAuthenticated) {
         setItems([]);
         setLoading(false);
         return;
       }
-
+  
       setLoading(true);
       try {
-        const res = await fetchWithAuth(`http://localhost:8000/api/v1/courses/${courseId}/contents`);
+        //const res = await fetchWithAuth(`http://localhost:8000/api/v1/courses/${courseId}/contents`);
+        const res = await fetchWithAuth(`http://192.168.1.8:8000/api/v1/courses/${courseId}/contents`);
+        
         if (!res.ok) throw new Error('Failed to fetch videos');
         const data = await res.json();
         setItems(data);
@@ -37,7 +42,9 @@ export default function VideoList({ index, handleVideoClick, courseId, userId })
 
   useEffect(() => {
     const loadBookmarks = async () => {
-      if (!courseId || !userId || !token) {
+      // * Check caarefullly with OAuth enabled
+      //if (!courseId || !userId || !token) {
+      if (!courseId || !userId ) {
         setBookmarks([]);
         return;
       }
@@ -59,7 +66,8 @@ export default function VideoList({ index, handleVideoClick, courseId, userId })
 
 
   const toggleBookmark = async (video) => {
-    if (!token) {
+    //if (!token) {
+    if (!userId) {
       console.warn('Cannot toggle bookmark without auth token');
       return;
     }
@@ -68,13 +76,15 @@ export default function VideoList({ index, handleVideoClick, courseId, userId })
       const existing = bookmarks.find(
         (b) => b.sectionId === video._id
       );
+        console.log("Update Bookmark");
 
       if (existing) {
         //await fetchWithAuth(`http://localhost:8000/api/v1/bookmarks/${existing._id}?permanent=false`, {
-        await fetchWithAuth(`http://localhost:8000/api/v1/bookmarks/${existing._id}`, {
+        await fetchWithAuth(`http://192.168.1.8:8000/api/v1/bookmarks/${existing._id}`, {
           method: 'PUT',
-          body: `{"isActive": ${!existing.isActive}}`
-        }
+          body: `{"isActive": "${!existing.isActive}", "userId":"${userId}"}`
+          }
+          
         );
 
         setBookmarks(prev =>
@@ -94,7 +104,8 @@ export default function VideoList({ index, handleVideoClick, courseId, userId })
           isActive: true,
         };
 
-        const res = await fetchWithAuth(`http://localhost:8000/api/v1/bookmarks`, {
+        //const res = await fetchWithAuth(`http://localhost:8000/api/v1/bookmarks`, {
+        const res = await fetchWithAuth(`http://192.168.1.8:8000/api/v1/bookmarks`, {
           method: 'POST',
           body: JSON.stringify(payload),
         });

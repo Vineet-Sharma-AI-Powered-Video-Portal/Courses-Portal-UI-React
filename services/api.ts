@@ -1,7 +1,8 @@
 import { fetchWithAuth } from '@/utils/fetchWithAuth';
 
 class ApiService {
-  private baseURL: string = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+  //private baseURL: string = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
+  private baseURL: string = process.env.NEXT_PUBLIC_API_URL || 'http://192.168.1.8:8000/api/v1';
 
   private async handleResponse<T>(response: Response): Promise<T> {
     console.log('API Response status:', response.status, response.statusText);
