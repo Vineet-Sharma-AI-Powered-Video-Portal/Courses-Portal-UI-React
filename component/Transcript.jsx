@@ -16,11 +16,11 @@ export default function Transcript({ active, currentTime, handleSeek }) {
   // --- fetch transcript ---
 
   useEffect(() => {
-    if (!active?._id || !token) {
-      setParsedTranscript([]);
-      setLoading(false);
-      return;
-    }
+    // if (!active?._id || !token) {
+    //   setParsedTranscript([]);
+    //   setLoading(false);
+    //   return;
+    // }
     let mounted = true;
 
     (async () => {

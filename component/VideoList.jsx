@@ -16,11 +16,12 @@ export default function VideoList({ index, handleVideoClick, courseId, userId })
   //const token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2OTBlYjMxYWMxYjExYTVkYTAyNGE3YzgiLCJlbWFpbCI6Im0udmluZWV0c2hhcm1hQGdtYWlsLmNvbSIsImlzX2FkbWluIjpmYWxzZSwiZXhwIjoxNzYyODY0NzUzfQ.-NmDJaO9iyy92b4Xb7TUlojjsbYyeUwZ26UR30ff-5E`
   useEffect(() => {
     const fetchVideos = async () => {
-      if (isAuthenticated) {
-        setItems([]);
-        setLoading(false);
-        return;
-      }
+      // TODO - Need to verify this info
+      // if (isAuthenticated) {
+      //   setItems([]);
+      //   setLoading(false);
+      //   return;
+      // }
   
       setLoading(true);
       try {
