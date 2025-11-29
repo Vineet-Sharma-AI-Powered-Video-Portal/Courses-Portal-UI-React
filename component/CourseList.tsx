@@ -23,6 +23,18 @@ export default function CourseList({ courses, viewType, loading = false }: Cours
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const courseImgBaseURL = process.env.NEXT_PUBLIC_CONTENT_URL || `http://192.168.1.8:4000/api/video`;
   
+  // Generate unique key for each course
+  const getCourseKey = (course: Course): string => {
+    if (course._id?.$oid) {
+      return course._id.$oid;
+    }
+    if (typeof course._id === 'string') {
+      return course._id;
+    }
+    // Fallback: use title and timestamp for uniqueness
+    return `${course.title}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  };
+
   const formatFileSize = (sizeBytes: any): string => {
     try {
       let size: number;
@@ -78,7 +90,7 @@ export default function CourseList({ courses, viewType, loading = false }: Cours
   };
 
   // Get description preview (5 lines like Course page)
-  const getDescriptionPreview = (description: string, maxLines: number=3) => {
+  const getDescriptionPreview = (description: string, maxLines: number = 3) => {
     if (!description) return 'No description available';
     
     const plainText = htmlToPlainBulletText(description);
@@ -206,7 +218,7 @@ export default function CourseList({ courses, viewType, loading = false }: Cours
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
             {safeCourses.map((course) => (
-              <tr key={course._id?.$oid || course.title} className="hover:bg-gray-50">
+              <tr key={getCourseKey(course)} className="hover:bg-gray-50">
                 {/* Merged Course & Description Cell */}
                 <td className="px-6 py-4 w-8/12">
                   <div className="flex items-start" style={{ gap: '20px' }}>
@@ -277,7 +289,7 @@ export default function CourseList({ courses, viewType, loading = false }: Cours
                           WebkitBoxOrient: 'vertical'
                         }}
                       >
-                        {getDescriptionPreview(course.courseDescription || '')}
+                        {getDescriptionPreview(course.courseDescription || '', 5)}
                       </div>
                     </div>
                   </div>
@@ -308,7 +320,11 @@ export default function CourseList({ courses, viewType, loading = false }: Cours
   return (
     <div className="course-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
       {safeCourses.map((course) => (
-        <CourseCard key={course._id?.$oid || course.title} course={course} />
+        <CourseCard 
+          key={getCourseKey(course)} 
+          course={course} 
+          uniqueKey={getCourseKey(course)} // Pass as a different prop
+        />
       ))}
     </div>
   );

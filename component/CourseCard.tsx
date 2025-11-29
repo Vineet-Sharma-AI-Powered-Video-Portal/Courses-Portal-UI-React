@@ -7,11 +7,24 @@ import {
 
 interface CourseCardProps {
   course: Course;
+  uniqueKey?: string; // Changed from 'key' to 'uniqueKey'
 }
 
-export default function CourseCard({ course }: CourseCardProps) {
-  let courseImgBaseURL = `http://192.168.1.8:4000/api/video`
+export default function CourseCard({ course, uniqueKey }: CourseCardProps) {
+  const courseImgBaseURL = process.env.NEXT_PUBLIC_CONTENT_URL || `http://192.168.1.8:4000/api/video`;
   
+  // Generate unique key for the course card
+  const getCourseKey = (): string => {
+    if (course._id?.$oid) {
+      return course._id.$oid;
+    }
+    if (typeof course._id === 'string') {
+      return course._id;
+    }
+    // Use the passed uniqueKey prop if available, otherwise generate one
+    return uniqueKey || `${course.title}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  };
+
   const formatFileSize = (sizeBytes: any): string => {
     try {
       let size: number;
