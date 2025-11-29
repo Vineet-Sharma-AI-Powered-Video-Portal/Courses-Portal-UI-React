@@ -16,6 +16,31 @@ export default function MainPage() {
   const [totalCourses, setTotalCourses] = useState(0);
   const [displayedCount, setDisplayedCount] = useState(0);
 
+  // Remove duplicate courses based on _id
+  const removeDuplicateCourses = (coursesList: Course[]): Course[] => {
+    const seen = new Set();
+    return coursesList.filter(course => {
+      const key = course._id?.$oid || course._id;
+      if (!key || seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
+  };
+
+  // Generate unique key for each course
+  const getCourseKey = (course: Course): string => {
+    if (course._id?.$oid) {
+      return course._id.$oid;
+    }
+    if (typeof course._id === 'string') {
+      return course._id;
+    }
+    // Fallback: use title and timestamp for uniqueness
+    return `${course.title}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  };
+
   const loadCourses = useCallback(async (isSearch: boolean = false, reset: boolean = false) => {
     if (loading) return;
     
@@ -33,24 +58,30 @@ export default function MainPage() {
       const coursesArray = response.courses || [];
       const newTotal = response.total || coursesArray.length;
       
+      // Remove duplicates from the new courses
+      const uniqueNewCourses = removeDuplicateCourses(coursesArray);
+      
       if (reset) {
-        setCourses(coursesArray);
+        setCourses(uniqueNewCourses);
         setTotalCourses(newTotal);
-        setDisplayedCount(coursesArray.length);
+        setDisplayedCount(uniqueNewCourses.length);
       } else {
-        setCourses(prev => [...prev, ...coursesArray]);
-        setDisplayedCount(prev => prev + coursesArray.length);
+        // Remove duplicates when combining with existing courses
+        const combinedCourses = [...courses, ...uniqueNewCourses];
+        const uniqueCombinedCourses = removeDuplicateCourses(combinedCourses);
+        setCourses(uniqueCombinedCourses);
+        setDisplayedCount(uniqueCombinedCourses.length);
       }
 
-      setSkip(currentSkip + coursesArray.length);
-      setHasMore(coursesArray.length === 10);
+      setSkip(currentSkip + uniqueNewCourses.length);
+      setHasMore(uniqueNewCourses.length === 10);
     } catch (error) {
       console.error('Error loading courses:', error);
     } finally {
       setLoading(false);
       if (initialLoad) setInitialLoad(false);
     }
-  }, [loading, skip, searchQuery, initialLoad]);
+  }, [loading, skip, searchQuery, initialLoad, courses]);
 
   // Initial load
   useEffect(() => {
@@ -58,26 +89,26 @@ export default function MainPage() {
   }, []);
 
   // Handle scroll for lazy loading
-  useEffect(() => {
-    const handleScroll = () => {
-      if (window.innerHeight + document.documentElement.scrollTop < document.documentElement.offsetHeight - 100) {
-        return;
-      }
-      if (loading || !hasMore) {
-        return;
-      }
-      loadCourses(!!searchQuery.trim());
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+  const handleScroll = useCallback(() => {
+    if (window.innerHeight + document.documentElement.scrollTop < document.documentElement.offsetHeight - 100) {
+      return;
+    }
+    if (loading || !hasMore) {
+      return;
+    }
+    loadCourses(!!searchQuery.trim());
   }, [loading, hasMore, loadCourses, searchQuery]);
 
-  const handleSearch = () => {
+  useEffect(() => {
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [handleScroll]);
+
+  const handleSearch = useCallback(() => {
     setSkip(0);
     setHasMore(true);
     loadCourses(true, true);
-  };
+  }, [loadCourses]);
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter') {
@@ -176,6 +207,7 @@ export default function MainPage() {
             {loading && courses.length > 0 && (
               <div className="flex justify-center items-center py-4">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <span className="ml-2 text-gray-600">Loading more courses...</span>
               </div>
             )}
             

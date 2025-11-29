@@ -10,18 +10,12 @@ import CourseSections from '@/component/CourseSections';
 import CourseResources from '@/component/CourseResources';
 import CourseBookmarks from '@/component/CourseBookmarks';
 import { useAuth } from '@/context/AuthContext';
-
-
-function htmlToPlainBulletText(html: string): string {
-  if (!html) return '';
-  // Replace <li> and </li> with newlines and bullets
-  let text = html.replace(/<li\s*>/gi, '\n• ').replace(/<\/li>/gi, '').replace(/<ul>|<\/ul>|<ol>|<\/ol>/gi, '');
-  // Remove all other tags
-  text = text.replace(/<[^>]*>/g, '');
-  // Convert HTML entities to space (minimalistic)
-  text = text.replace(/&nbsp;/g, ' ').replace(/&[^;]+;/g, ' ');
-  return text.trim();
-}
+import { 
+  htmlToPlainBulletText, 
+  getTextPreview, 
+  shouldShowReadMore, 
+  scrollToSectionWithDelay 
+} from '@/utils/htmlHelper';
 
 export default function CourseDetailPage() {
   const params = useParams();
@@ -32,25 +26,24 @@ export default function CourseDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'content' | 'resources' | 'bookmarks' >('overview');
+  const [showFullDescription, setShowFullDescription] = useState(false);
   const { token, isAuthenticated, user, setToken, setUser } = useAuth();
-  //const userId = '691c7c20cd9a938e4f8b1592' ;//user?._id;
   const userId = user?._id;
-  //alert("Page" + user?._id);
-  //const courseImgBaseURL = `http://localhost:4000/api/video`; // Pick from .env'
-  const courseImgBaseURL = `http://192.168.1.8:4000/api/video`; // Pick from .env'
+  
+  //const courseImgBaseURL = `http://192.168.1.8:4000/api/video`; // Pick from .env'
+  const courseImgBaseURL = process.env.NEXT_PUBLIC_CONTENT_URL || `http://192.168.1.8:4000/api/video`;
+
   useEffect(() => {
     const loadCourseData = async () => {
       try {
         setLoading(true);
         setError(null);
         const courseData = await courseService.getCourseById(courseId);
-
         setCourse(courseData);
       } catch (err) {
         console.error('Error loading course data:', err);
         setError('Failed to load course details. Please try again.');
       } finally {
-
         setLoading(false);
       }
     };
@@ -79,6 +72,25 @@ export default function CourseDetailPage() {
     } catch {
       return '0 Bytes';
     }
+  };
+
+  const handleReadMore = () => {
+    setActiveTab('overview');
+    scrollToSectionWithDelay('overview-section');
+  };
+
+  const getDescriptionPreview = () => {
+    if (!course?.courseDescription) return '';
+    
+    const plainText = htmlToPlainBulletText(course.courseDescription);
+    return getTextPreview(plainText, 5);
+  };
+
+  const getShouldShowReadMore = () => {
+    if (!course?.courseDescription) return false;
+    
+    const plainText = htmlToPlainBulletText(course.courseDescription);
+    return shouldShowReadMore(plainText, 5);
   };
 
   if (loading) {
@@ -147,7 +159,8 @@ export default function CourseDetailPage() {
                     src={`../No_Image_${Math.floor(Math.random() * 10) + 1}.png`}
                     alt={course.title}
                     className="max-h-full max-w-full object-contain"
-                  />                </div>
+                  />
+                </div>
               )}
             </div>
 
@@ -158,10 +171,26 @@ export default function CourseDetailPage() {
                 <div className="mb-4">
                   <div
                     className="text-color-secondary line-height-3 text-base"
-                    style={{ whiteSpace: 'pre-line' }}
+                    style={{ 
+                      whiteSpace: 'pre-line',
+                      maxHeight: showFullDescription ? 'none' : '7.5rem',
+                      overflow: 'hidden'
+                    }}
                   >
-                    {htmlToPlainBulletText(course.courseDescription)}
+                    {showFullDescription 
+                      ? htmlToPlainBulletText(course.courseDescription)
+                      : getDescriptionPreview()
+                    }
                   </div>
+                  {getShouldShowReadMore() && !showFullDescription && (
+                    <button
+                      onClick={handleReadMore}
+                      className="p-button p-component p-button-text p-button-primary mt-2"
+                    >
+                      <span className="p-button-label">Read more</span>
+                      <i className="pi pi-arrow-down ml-2"></i>
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -230,7 +259,7 @@ export default function CourseDetailPage() {
       {/* Tab Content */}
       <div className="col-12">
         {activeTab === 'overview' && (
-          <div className="card">
+          <div className="card" id="overview-section">
             <CourseOverview courseId={courseId} />
           </div>
         )}
@@ -253,7 +282,6 @@ export default function CourseDetailPage() {
           </div>
         )}
 
-        {/* // Add the bookmarks tab content */}
         {activeTab === 'bookmarks' && (
           <div className="card">
             <div className="border-bottom-1 surface-border pb-4 mb-4">
@@ -265,9 +293,6 @@ export default function CourseDetailPage() {
             <CourseBookmarks courseId={courseId} />
           </div>
         )}
-
-
-
       </div>
     </div>
   );
