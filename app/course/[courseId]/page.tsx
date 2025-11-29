@@ -30,7 +30,8 @@ export default function CourseDetailPage() {
   const { token, isAuthenticated, user, setToken, setUser } = useAuth();
   const userId = user?._id;
   
-  const courseImgBaseURL = `http://192.168.1.8:4000/api/video`; // Pick from .env'
+  //const courseImgBaseURL = `http://192.168.1.8:4000/api/video`; // Pick from .env'
+  const courseImgBaseURL = process.env.NEXT_PUBLIC_CONTENT_URL || `http://192.168.1.8:4000/api/video`;
 
   useEffect(() => {
     const loadCourseData = async () => {
