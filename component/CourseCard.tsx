@@ -1,13 +1,30 @@
 import { Course } from '@/types/course';
 import Link from 'next/link';
+import { 
+  htmlToPlainBulletText, 
+  getTextPreview 
+} from '@/utils/htmlHelper';
 
 interface CourseCardProps {
   course: Course;
+  uniqueKey?: string; // Changed from 'key' to 'uniqueKey'
 }
 
-export default function CourseCard({ course }: CourseCardProps) {
-  //let courseImgBaseURL = `http://localhost:4000/api/video`; // Pick from .env'
-  let courseImgBaseURL = `http://192.168.1.8:4000/api/video`
+export default function CourseCard({ course, uniqueKey }: CourseCardProps) {
+  const courseImgBaseURL = process.env.NEXT_PUBLIC_CONTENT_URL || `http://192.168.1.8:4000/api/video`;
+  
+  // Generate unique key for the course card
+  const getCourseKey = (): string => {
+    if (course._id?.$oid) {
+      return course._id.$oid;
+    }
+    if (typeof course._id === 'string') {
+      return course._id;
+    }
+    // Use the passed uniqueKey prop if available, otherwise generate one
+    return uniqueKey || `${course.title}-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  };
+
   const formatFileSize = (sizeBytes: any): string => {
     try {
       let size: number;
@@ -46,25 +63,23 @@ export default function CourseCard({ course }: CourseCardProps) {
     }
   };
 
-  // Get first three lines of description or generate placeholder
-  const getDescription = () => {
-    if (course.courseDescription && course.courseDescription.trim()) {
-      const lines = course.courseDescription.split('\n').filter(line => line.trim());
-      return lines.slice(0, 3).join(' ') || 'No description available';
-    }
-    return 'No description available';
+  // Get description preview (5 lines like Course page)
+  const getDescriptionPreview = () => {
+    if (!course.courseDescription) return 'No description available';
+    
+    const plainText = htmlToPlainBulletText(course.courseDescription);
+    return getTextPreview(plainText, 5);
   };
 
   // Fixed-size image placeholder component
   const ImagePlaceholder = ({ size = "large" }: { size?: "small" | "large" }) => (
-          <div className="w-full h-48 bg-white rounded-lg border border-gray-200 flex items-center justify-center overflow-hidden image-container">
-            <img 
-              src= {`No_Image_${Math.floor(Math.random() * 10 ) + 1}.png`}
-              
-              alt={course.title}
-              className="image-scale-height"
-            />
-          </div>
+    <div className="w-full h-48 bg-white rounded-lg border border-gray-200 flex items-center justify-center overflow-hidden image-container">
+      <img 
+        src={`No_Image_${Math.floor(Math.random() * 10) + 1}.png`}
+        alt={course.title}
+        className="image-scale-height"
+      />
+    </div>
   );
 
   return (
@@ -74,8 +89,7 @@ export default function CourseCard({ course }: CourseCardProps) {
         {course.courseImg || course.courseThumb ? (
           <div className="w-full h-48 bg-white rounded-lg border border-gray-200 flex items-center justify-center overflow-hidden image-container">
             <img 
-              src= {`${courseImgBaseURL}/${course.folderName}/${course.courseImg}`}
-              
+              src={`${courseImgBaseURL}/${course.folderName}/${course.courseImg}`}
               alt={course.title}
               className="image-scale-height"
             />
@@ -85,19 +99,27 @@ export default function CourseCard({ course }: CourseCardProps) {
         )}
       </div>
 
-      {/* Clickable Course Title */}
+      {/* Course Title */}
       <Link href={`/course/${course._id}`} className="flex-shrink-0">
         <h3 className="course-title text-lg font-semibold mb-2 line-clamp-2 text-blue-600 hover:text-blue-800 cursor-pointer transition-colors">
           {course.title}
         </h3>
       </Link>
 
-      {/* Course Description - Fixed Height Container */}
-      <div className="course-description mb-3 flex-1 min-h-[5rem]">
-        <div className="h-full">
-          <p className="text-sm text-gray-600 line-clamp-3 h-full">
-            {getDescription()}
-          </p>
+      {/* Course Description - 5 lines like Course page */}
+      <div className="course-description mb-3 flex-1 min-h-[7.5rem]">
+        <div 
+          className="text-sm text-gray-600 line-height-3"
+          style={{ 
+            whiteSpace: 'pre-line',
+            maxHeight: '7.5rem',
+            overflow: 'hidden',
+            display: '-webkit-box',
+            WebkitLineClamp: 5,
+            WebkitBoxOrient: 'vertical'
+          }}
+        >
+          {getDescriptionPreview()}
         </div>
       </div>
 
