@@ -1,36 +1,35 @@
 'use client';
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import ReactPlayer from 'react-player';
 import { Button } from 'primereact/button';
 import VideoList from './VideoList';
 import Transcript from './Transcript';
 import { courseService } from '@/services/courseService';
 
-export default function CoursePlayer({ course, userId, courseId}) {
-  const [index, setIndex] = useState(0);
+export default function CoursePlayer({ course, userId, courseId }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('videos');
-  const playerRef = useRef(null);
   const [active, setActive] = useState({});
-  const progressIntervalRef = useRef(null);
-  const lastSavedTimeRef = useRef(0);
-  //alert("Course Player " + userId)
-  //const videoBaseURL = `http://localhost:4000/api/video/${active.courseTitle}/${active.section}/`;
-  const videoBaseURL = `http://192.168.1.8:4000/api/video/${active.courseTitle}/${active.section}/`;
+  const playerRef = useRef(null);
   
-  const videoUrl =
-    active.youTubeURL ||
-    active.youTubePlayListURL ||
-    `${videoBaseURL}/${active.videoFilename}` ||
-    'https://samplelib.com/lib/preview/mp4/sample-5s.mp4';
+  // Track last API call time
+  const lastApiCallRef = useRef(0);
 
-    //userId = '691c7c20cd9a938e4f8b1592';
-  // Save progress to continueWatching collection
-  const saveProgress = useCallback(async () => {
-    if (!active._id || !courseId || !userId || currentTime === lastSavedTimeRef.current) {
+  const videoBaseURL = `http://192.168.1.8:4000/api/video/${active.courseTitle}/${active.section}/`;
+  const videoUrl = active.youTubeURL || `${videoBaseURL}/${active.videoFilename}` || 'https://samplelib.com/lib/preview/mp4/sample-5s.mp4';
+
+  // Save progress only if 30 seconds passed since last API call
+  const saveProgress = async () => {
+    if (!active._id || !courseId || !userId) return;
+
+    const now = Date.now();
+    const timeSinceLastCall = now - lastApiCallRef.current;
+
+    // Only save if 30 seconds have passed since last API call
+    if (timeSinceLastCall < 30000) {
       return;
     }
 
@@ -47,52 +46,66 @@ export default function CoursePlayer({ course, userId, courseId}) {
         duration: Math.floor(duration),
         progressPercentage: duration > 0 ? Math.round((currentTime / duration) * 100) : 0,
         lastWatchedAt: new Date().toISOString(),
-        completed: duration > 0 && currentTime >= duration * 0.95, // 95% watched considered completed
+        completed: duration > 0 && currentTime >= duration * 0.95,
         isActive: true,
       };
 
+      console.log('💾 Saving progress at', Math.floor(currentTime), 'seconds');
       await courseService.updateContinueWatchingProgress(progressData);
-      lastSavedTimeRef.current = currentTime;
+      lastApiCallRef.current = now;
       
     } catch (error) {
       console.error('Failed to save progress:', error);
     }
-  }, [active, courseId, userId, currentTime, duration, course]);
+  };
 
-  // Set up progress saving interval
-  useEffect(() => {
-    if (playing && duration > 0) {
-      // Clear existing interval
-      if (progressIntervalRef.current) {
-        clearInterval(progressIntervalRef.current);
-      }
-
-      // Set up new interval to save every 60 seconds
-      // progressIntervalRef.current = setInterval(() => {
-      //   saveProgress();
-      // }, 5000); // 60 seconds
-
-      // Save immediately when starting to play
-      //saveProgress();
-
-      return () => {
-        if (progressIntervalRef.current) {
-          clearInterval(progressIntervalRef.current);
-        }
-      };
+  // Handle video progress - only save every 30 seconds
+  const handleProgress = (state) => {
+    setCurrentTime(state.playedSeconds);
+    
+    // Only attempt to save if video is playing
+    if (playing) {
+      saveProgress();
     }
-  }, [playing, duration, saveProgress]);
+  };
 
-  // Save progress when component unmounts or video changes
+  const handleDuration = (duration) => {
+    setDuration(duration);
+  };
+
+  const handleVideoClick = async (video) => {
+    // Save current video before switching
+    if (active._id) {
+      await saveProgress();
+    }
+    
+    setActive(video);
+    setCurrentTime(0);
+    lastApiCallRef.current = 0; // Reset timer for new video
+    setPlaying(true);
+  };
+
+  const handleSeek = (time) => {
+    if (playerRef.current) {
+      playerRef.current.seekTo(time, 'seconds');
+      setCurrentTime(time);
+    }
+  };
+
+  // Save when video ends
+  const handleEnded = () => {
+    setCurrentTime(duration);
+    saveProgress();
+  };
+
+  // Save when component unmounts
   useEffect(() => {
     return () => {
-      if (progressIntervalRef.current) {
-        clearInterval(progressIntervalRef.current);
+      if (active._id) {
+        saveProgress();
       }
-      // Save final progress when leaving
-      saveProgress();
     };
-  }, [saveProgress]);
+  }, [active._id]);
 
   // Load previous progress when video changes
   useEffect(() => {
@@ -101,13 +114,9 @@ export default function CoursePlayer({ course, userId, courseId}) {
 
       try {
         const progress = await courseService.getContinueWatchingProgress(courseId, userId);
-        if (progress && progress.contentId === active._id) {
-          // Seek to the last watched position
-          if (playerRef.current && progress.currentTime > 0) {
-            playerRef.current.seekTo(progress.currentTime, 'seconds');
-            setCurrentTime(progress.currentTime);
-            lastSavedTimeRef.current = progress.currentTime;
-          }
+        if (progress && progress.contentId === active._id && playerRef.current) {
+          playerRef.current.seekTo(progress.currentTime, 'seconds');
+          setCurrentTime(progress.currentTime);
         }
       } catch (error) {
         console.error('Failed to load previous progress:', error);
@@ -117,64 +126,35 @@ export default function CoursePlayer({ course, userId, courseId}) {
     loadPreviousProgress();
   }, [active._id, courseId, userId]);
 
-  // Video player event handlers
-  const handleProgress = (state) => {
-    setCurrentTime(state.playedSeconds);
-  };
-
-  const handleDuration = (duration) => {
-    setDuration(duration);
-  };
-
-  const handleVideoClick = async (video) => {
-    // Save progress for current video before switching
-    await saveProgress();
-    
-    // Reset progress tracking for new video
-    setActive(video);
-    setCurrentTime(0);
-    lastSavedTimeRef.current = 0;
-    setPlaying(false);
-    
-    setTimeout(() => {
-      setPlaying(true);
-    }, 80);
-  };
-
-  const handleSeek = (time) => {
-    if (playerRef.current) {
-      playerRef.current.seekTo(time, 'seconds');
-      setCurrentTime(time);
-      // Save progress immediately after seeking
-      //setTimeout(saveProgress, 1000);
-    }
-  };
-
   const SIDEBAR_PERCENT = '30%';
   const SIDEBAR_MAX_WIDTH = 420;
   const COLLAPSED_WIDTH = 36;
 
-  // Progress display component
-  const ProgressIndicator = () => (
-    <div style={{
-      position: 'absolute',
-      top: 10,
-      right: 10,
-      background: 'rgba(0,0,0,0.7)',
-      color: 'white',
-      padding: '4px 8px',
-      borderRadius: 4,
-      fontSize: 12,
-      zIndex: 10,
-    }}>
-      Progress: {duration > 0 ? Math.round((currentTime / duration) * 100) : 0}%
-      {lastSavedTimeRef.current > 0 && (
+  const ProgressIndicator = () => {
+    const timeSinceLastSave = Date.now() - lastApiCallRef.current;
+    const secondsSinceLastSave = Math.floor(timeSinceLastSave / 1000);
+    
+    return (
+      <div style={{
+        position: 'absolute',
+        top: 10,
+        right: 10,
+        background: 'rgba(0,0,0,0.7)',
+        color: 'white',
+        padding: '4px 8px',
+        borderRadius: 4,
+        fontSize: 12,
+        zIndex: 10,
+      }}>
+        Progress: {duration > 0 ? Math.round((currentTime / duration) * 100) : 0}%
         <div style={{ fontSize: 10, opacity: 0.8 }}>
-          Saved: {Math.floor(lastSavedTimeRef.current)}s
+          Time: {Math.floor(currentTime)}s
+          <br />
+          Last API: {secondsSinceLastSave}s ago
         </div>
-      )}
-    </div>
-  );
+      </div>
+    );
+  };
 
   return (
     <div style={{ padding: 16, width: '100%', margin: 0, boxSizing: 'border-box', overflowX: 'hidden' }}>
@@ -199,11 +179,7 @@ export default function CoursePlayer({ course, userId, courseId}) {
             height="100%"
             onProgress={handleProgress}
             onDuration={handleDuration}
-            onEnded={() => {
-              // Mark as completed when video ends
-              setCurrentTime(duration);
-              saveProgress();
-            }}
+            onEnded={handleEnded}
           />
           <ProgressIndicator />
         </div>
@@ -223,7 +199,6 @@ export default function CoursePlayer({ course, userId, courseId}) {
         >
           {sidebarOpen ? (
             <>
-              {/* Header */}
               <div
                 style={{
                   display: 'flex',
@@ -239,7 +214,6 @@ export default function CoursePlayer({ course, userId, courseId}) {
                 <Button icon="pi pi-angle-left" className="p-button-text" onClick={() => setSidebarOpen(false)} />
               </div>
 
-              {/* Tabs */}
               <div style={{ display: 'flex', gap: 8, padding: '8px 10px', borderBottom: '1px solid #eee' }}>
                 <button
                   onClick={() => setActiveTab('videos')}
@@ -269,11 +243,9 @@ export default function CoursePlayer({ course, userId, courseId}) {
                 </button>
               </div>
 
-              {/* Content */}
               <div style={{ flex: 1, overflow: 'auto', padding: 10 }}>
                 {activeTab === 'videos' && (
                   <VideoList
-                    index={index}
                     handleVideoClick={handleVideoClick}
                     courseId={courseId}
                     userId={userId}
