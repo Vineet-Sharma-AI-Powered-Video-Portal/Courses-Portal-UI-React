@@ -3,20 +3,18 @@
 A comprehensive course management and learning platform built with Next.js, React, and PrimeReact components.
 
 ## 📋 Table of Contents
-
-- [Overview](#overview)
-- [Features](#features)
-- [Project Structure](#project-structure)
-- [Installation](#installation)
-- [Development](#development)
-- [Deployment](#deployment)
-- [Available Themes](#available-themes)
-- [UML Diagrams](#uml-diagrams)
-- [API Documentation](#api-documentation)
-- [Change Log](#change-log)
+- [Overview](#-overview)
+- [Features](#-features)
+- [Project Structure](#-project-structure)
+- [Installation](#-installation)
+- [Development](#-development)
+- [Deployment](#-deployment)
+- [Available Themes](#-available-themes)
+- [UML Diagrams](#-uml-diagrams)
+- [API Documentation](#-api-documentation)
+- [Change Log](#-change-log)
 
 ## 🎯 Overview
-
 The Courses Portal is a full-stack web application designed for managing and delivering online courses. It provides a modern, responsive interface for both learners and administrators with features like course browsing, video playback, progress tracking, bookmarking, and comprehensive admin tools.
 
 ## ✨ Features
@@ -36,8 +34,11 @@ The Courses Portal is a full-stack web application designed for managing and del
 - **User Management**: Admin panel for user administration
 - **Analytics**: Dashboard with course statistics
 
-## 🏗️ Project Structure
+## Screens
 
+|<a href="documents/Screenshot1.png" width="250"><img src="documents/Screenshot1.png" width="250"></a> | <a href="documents/Screenshot2.png" width="250"><img src="documents/Screenshot2.png" width="250"></a>|<a href="documents/Screenshot3.png" width="250"><img src="documents/Screenshot3.png" width="250"></a>|<a href="documents/Screenshot4.png" width="250"><img src="documents/Screenshot4.png" width="250"></a>|<a href="documents/Screenshot5.png" width="250"><img src="documents/Screenshot5.png" width="250"></a>|<a href="documents/Screenshot6.png" width="250"><img src="documents/Screenshot6.png" width="250"></a>|<a href="documents/Screenshot7.png" width="250"><img src="documents/Screenshot7.png" width="250"></a>|
+
+## 🏗️ Project Structure
 ```
 courses-portal/
 ├── app/                    # Next.js App Router pages
@@ -59,13 +60,11 @@ courses-portal/
 ## 🚀 Installation
 
 ### Prerequisites
-
 - Node.js 18+
 - Docker (optional)
 - MongoDB (for backend)
 
 ### Local Development
-
 1. **Clone the repository**
    ```bash
    git clone <repository-url>
@@ -77,9 +76,8 @@ courses-portal/
    npm install
    ```
 
-3. **Environment Setup**
-   Create a `.env` file:
-   ```env
+3. **Environment Setup** Create a `.env` file:
+   ```
    NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
    NEXTAUTH_SECRET=your-secret-key
    ```
@@ -90,7 +88,6 @@ courses-portal/
    ```
 
 ### Docker Development
-
 ```bash
 # Development with hot reload
 docker-compose up --build
@@ -100,7 +97,6 @@ docker-compose -f docker-compose.prod.yml up --build -d
 ```
 
 ## 🎨 Available Themes
-
 The application supports multiple PrimeReact themes located in `public/themes/`:
 
 ### PrimeOne Design Themes
@@ -131,7 +127,6 @@ To change themes:
 ## 🔧 Development
 
 ### Key Technologies
-
 - **Frontend**: Next.js 14, React 18, TypeScript
 - **UI Components**: PrimeReact, PrimeFlex, PrimeIcons
 - **Styling**: SCSS with CSS modules
@@ -141,7 +136,6 @@ To change themes:
 - **API Client**: Custom fetch wrapper with auth
 
 ### Development Scripts
-
 ```bash
 npm run dev          # Start development server
 npm run build        # Build for production
@@ -152,62 +146,220 @@ npm run format       # Format code with Prettier
 
 ## 📊 UML Diagrams
 
-### Component Architecture
-```
-┌─────────────────┐    ┌──────────────────┐    ┌─────────────────┐
-│   Layout        │    │   Pages          │    │   Components    │
-│                 │    │                  │    │                 │
-│  - AppLayout    │◄───│  - MainPage      │◄───│  - CourseCard   │
-│  - LayoutAdmin  │    │  - CourseDetail  │    │  - CoursePlayer │
-│  - AppTopbar    │    │  - AdminCourses  │    │  - VideoList    │
-│  - AppSidebar   │    │  - AuthPages     │    │  - Transcript   │
-└─────────────────┘    └──────────────────┘    └─────────────────┘
-         │                       │                       │
-         └───────────────────────┼───────────────────────┘
-                                 │
-                     ┌───────────┴───────────┐
-                     │                       │
-             ┌─────────────┐         ┌─────────────┐
-             │   Context   │         │   Services  │
-             │             │         │             │
-             │ - Auth      │         │ - API       │
-             │ - Layout    │         │ - Courses   │
-             │ - Menu      │         │ - Auth      │
-             └─────────────┘         └─────────────┘
+### System Architecture
+```mermaid
+graph TB
+    subgraph Frontend
+        A[Next.js App] --> B[React Components]
+        B --> C[PrimeReact UI]
+        B --> D[React Context]
+        A --> E[API Routes]
+    end
+    
+    subgraph Backend
+        F[Node.js API] --> G[Authentication]
+        F --> H[Course Service]
+        F --> I[User Service]
+        F --> J[Progress Service]
+    end
+    
+    subgraph Database
+        K[MongoDB] --> L[Courses]
+        K --> M[Users]
+        K --> N[Progress]
+        K --> O[Bookmarks]
+    end
+    
+    A --> F
+    F --> K
+    
+    subgraph External Services
+        P[Google OAuth]
+        Q[File Storage]
+        R[Video Streaming]
+    end
+    
+    G --> P
+    H --> Q
+    H --> R
 ```
 
-### Data Flow
-```
-User Action → Component → Service → API → Backend
-     │                                          │
-     └─────────── Context Update ←─────── Response
+### Component Hierarchy
+```mermaid
+graph TD
+    A[App Layout] --> B[App Topbar]
+    A --> C[App Sidebar]
+    A --> D[Main Content]
+    
+    D --> E[Page Router]
+    
+    E --> F[Course Catalog]
+    E --> G[Course Player]
+    E --> H[Admin Panel]
+    E --> I[Auth Pages]
+    
+    F --> J[Course Card]
+    F --> K[Course Grid]
+    F --> L[Search & Filter]
+    
+    G --> M[Video Player]
+    G --> N[Transcript]
+    G --> O[Bookmarks]
+    G --> P[Progress Tracker]
+    
+    H --> Q[Course Management]
+    H --> R[User Management]
+    H --> S[Analytics Dashboard]
+    
+    I --> T[Login Form]
+    I --> U[OAuth Handler]
+    
+    subgraph Shared Components
+        V[Loading Spinner]
+        W[Modal Dialog]
+        X[Pagination]
+        Y[Theme Switcher]
+    end
+    
+    F --> V
+    G --> V
+    H --> V
 ```
 
-### Authentication Flow
+### Data Flow Diagram
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant C as Component
+    participant S as Service
+    participant A as API
+    participant B as Backend
+    participant D as Database
+    
+    U->>C: User Action
+    C->>S: Service Call
+    S->>A: API Request
+    A->>B: Backend Processing
+    B->>D: Database Query
+    D->>B: Query Results
+    B->>A: API Response
+    A->>S: Service Response
+    S->>C: State Update
+    C->>U: UI Update
+    
+    Note over C,S: Context Updates<br/>Automatically Propagate
 ```
-┌─────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
-│  Login  │───►│ AuthContext │───►│ API Calls   │───►│ Backend     │
-│  Page   │    │             │    │ with Token  │    │ Validation  │
-└─────────┘    └─────────────┘    └─────────────┘    └─────────────┘
-                      │                                      │
-               ┌──────┴──────┐                         ┌─────┴─────┐
-               │ Token Store │                         │ User Data │
-               │  (Local     │                         │ Response  │
-               │   Storage)  │                         └─────┬─────┘
-               └─────────────┘                               │
-                      │                                      │
-               ┌──────┴──────┐                         ┌─────┴─────┐
-               │  Automatic  │◄────────────────────────│  Set User │
-               │  Token      │                         │  Context  │
-               │  Injection  │                         └───────────┘
-               └─────────────┘
+
+### Authentication Sequence
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant C as Login Component
+    participant A as Auth Context
+    participant S as Auth Service
+    participant B as Backend API
+    participant G as Google OAuth
+    
+    U->>C: Initiate Login
+    C->>G: Redirect to OAuth
+    G->>B: OAuth Callback
+    B->>B: Validate User
+    B->>S: Return JWT Token
+    S->>A: Store Token & User Data
+    A->>C: Update Auth State
+    C->>U: Redirect to Dashboard
+    
+    Note over A,S: Token automatically<br/>injected in all API calls
+```
+
+### Course Management Flow
+```mermaid
+stateDiagram-v2
+    [*] --> CourseCatalog
+    CourseCatalog --> CourseDetail: Select Course
+    CourseDetail --> CoursePlayer: Start Learning
+    CoursePlayer --> ProgressTracking: Video Progress
+    ProgressTracking --> BookmarkSystem: Add Bookmark
+    BookmarkSystem --> CoursePlayer: Continue Learning
+    
+    state CoursePlayer {
+        [*] --> VideoPlayback
+        VideoPlayback --> TranscriptSync
+        TranscriptSync --> NoteTaking
+        NoteTaking --> VideoPlayback
+    }
+    
+    state AdminFlow {
+        [*] --> CourseManagement
+        CourseManagement --> ContentUpload
+        ContentUpload --> CoursePublishing
+        CoursePublishing --> Analytics
+    }
+```
+
+### Database Schema Relations
+```mermaid
+erDiagram
+    USERS ||--o{ COURSES : creates
+    USERS ||--o{ PROGRESS : has
+    USERS ||--o{ BOOKMARKS : creates
+    COURSES ||--o{ COURSE_CONTENT : contains
+    COURSES ||--o{ PROGRESS : tracks
+    COURSE_CONTENT ||--o{ BOOKMARKS : referenced_in
+    
+    USERS {
+        string id PK
+        string email
+        string name
+        string role
+        datetime created_at
+    }
+    
+    COURSES {
+        string id PK
+        string title
+        string description
+        string instructor_id FK
+        string thumbnail_url
+        string status
+        datetime created_at
+    }
+    
+    COURSE_CONTENT {
+        string id PK
+        string course_id FK
+        string title
+        string video_url
+        string transcript
+        integer duration
+        integer order_index
+    }
+    
+    PROGRESS {
+        string id PK
+        string user_id FK
+        string course_id FK
+        string content_id FK
+        float progress_percentage
+        datetime last_accessed
+        datetime completed_at
+    }
+    
+    BOOKMARKS {
+        string id PK
+        string user_id FK
+        string course_id FK
+        string content_id FK
+        string note
+        integer timestamp
+        datetime created_at
+    }
 ```
 
 ## 🔌 API Documentation
 
 ### Course Service Endpoints
-
-```typescript
+```
 // Course Management
 GET    /api/v1/courses              # List courses with pagination
 GET    /api/v1/courses/:id          # Get course details
@@ -231,8 +383,7 @@ POST   /api/v1/continue-watching             # Update progress
 ```
 
 ### Authentication Endpoints
-
-```typescript
+```
 // OAuth
 GET    /auth/google/login          # Initiate Google OAuth
 GET    /auth/callback              # OAuth callback handler
@@ -245,7 +396,6 @@ POST   /auth/logout                # Logout user
 ## 🚀 Deployment
 
 ### Production Build
-
 ```bash
 # Build the application
 npm run build
@@ -255,15 +405,13 @@ npm start
 ```
 
 ### Docker Production
-
 ```bash
 # Build and run with Docker
 docker-compose -f docker-compose.prod.yml up --build -d
 ```
 
 ### Environment Variables for Production
-
-```env
+```
 NEXT_PUBLIC_API_URL=https://your-api-domain.com/api/v1
 NEXTAUTH_URL=https://your-domain.com
 NEXTAUTH_SECRET=your-production-secret
@@ -271,8 +419,35 @@ NEXTAUTH_SECRET=your-production-secret
 
 ## 📝 Change Log
 
-### [Date: 2025-11-28]
+### [Date: 2025-11-30]
 
+#### Added
+- **Text Truncation with Read More**: 5-line description preview with "Read more" functionality
+- **HTML Helper Utilities**: `htmlHelper.ts` with text processing functions
+- **Auto-play First Video**: Course player automatically starts first video on page load
+- **Sortable Course Table**: Merged course & description columns with multi-column sorting
+- **Enhanced Course Cards**: Consistent 5-line description formatting across all views
+
+#### Fixed
+- **Duplicate Key Warnings**: Resolved React key conflicts in infinite scrolling
+- **Course Loading Issues**: Fixed duplicate course loading and state management
+- **Image Layout**: Fixed 128px image sizing with 20px spacing in table view
+- **Scroll Loading**: Improved infinite scroll detection and loading logic
+- **Performance**: Optimized re-renders and state updates
+
+#### Enhanced
+- **User Experience**: Consistent description formatting across table and card views
+- **Responsive Design**: Better mobile layout for course listings
+- **Accessibility**: Improved keyboard navigation and screen reader support
+- **Code Quality**: Better TypeScript types and component structure
+
+#### Technical Updates
+- **Utility Functions**: Added comprehensive text processing utilities
+- **State Management**: Improved course loading and deduplication logic
+- **Component Architecture**: Better separation of concerns and reusability
+- **Error Handling**: Enhanced error boundaries and loading states
+
+### [Date: 2025-11-28]
 #### Added
 - Comprehensive README documentation with UML diagrams
 - Theme configuration documentation
@@ -292,10 +467,7 @@ NEXTAUTH_SECRET=your-production-secret
 - Enhanced context usage examples
 - Better development workflow documentation
 
----
-
 ## 🤝 Contributing
-
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Commit your changes (`git commit -m 'Add amazing feature'`)
@@ -303,16 +475,12 @@ NEXTAUTH_SECRET=your-production-secret
 5. Open a Pull Request
 
 ## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE.md](LICENSE.md) file for details.
+This project is licensed under the MIT License - see the LICENSE.md file for details.
 
 ## 🆘 Support
-
 For support and questions:
-- Check the [troubleshooting guide](#troubleshooting)
+- Check the troubleshooting guide
 - Review existing GitHub issues
 - Create a new issue with detailed description
 
----
-
-**Built with ❤️ using Next.js, React, and PrimeReact**
+Built with ❤️ using Next.js, React, and PrimeReact
