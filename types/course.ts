@@ -152,7 +152,11 @@ export interface ContinueWatching {
   courseId: string;
   sectionId: string;
   contentId: string;
-  courserTitle: string;
+  courseTitle: string;        // Add this
+  sectionTitle: string;       // Add this  
+  videoTitle: string;         // Add this
+  videoFile: string;          // Add this
+  title: string;
   description: string;
   thumbnail: string;
   currentTime: number;
@@ -175,5 +179,4 @@ export interface ContinueWatching {
   updatedAt: string;
   createdBy: string;
   updatedBy: string;
-  course?: Course; // Populated course details
 }

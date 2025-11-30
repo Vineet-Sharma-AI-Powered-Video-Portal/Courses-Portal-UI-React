@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import ReactPlayer from 'react-player';
 import { Button } from 'primereact/button';
 import VideoList from './VideoList';
@@ -12,16 +12,16 @@ export default function CoursePlayer({ course, userId, courseId}) {
   const [index, setIndex] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [playing, setPlaying] = useState(false); // Start with false, will auto-play first video
+  const [playing, setPlaying] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('videos');
   const playerRef = useRef(null);
   const [active, setActive] = useState({});
-  const [videos, setVideos] = useState([]); // Store videos list for auto-playing first video
-  const [firstVideoLoaded, setFirstVideoLoaded] = useState(false); // Track if first video is loaded
-  const progressIntervalRef = useRef(null);
-  const lastSavedTimeRef = useRef(0);
-  const lastSaveTimeRef = useRef(0); // Track when we last saved
+  const [videos, setVideos] = useState([]);
+  const [firstVideoLoaded, setFirstVideoLoaded] = useState(false);
+  
+  // Progress tracking refs
+  const lastSaveTimeRef = useRef(0);
   const { token } = useAuth();
   
   const videoBaseURL = `http://192.168.1.8:4000/api/video/${active.courseTitle}/${active.section}/`;
@@ -32,10 +32,9 @@ export default function CoursePlayer({ course, userId, courseId}) {
     `${videoBaseURL}/${active.videoFilename}` ||
     'https://samplelib.com/lib/preview/mp4/sample-5s.mp4';
 
-  // Load videos when component mounts - only for auto-playing first video
+  // Load videos when component mounts
   useEffect(() => {
     const loadVideosForAutoPlay = async () => {
-      // Only load if we don't have an active video and need to auto-play first video
       if (!active._id) {
         try {
           const res = await fetchWithAuth(`http://192.168.1.8:8000/api/v1/courses/${courseId}/contents`);
@@ -44,31 +43,10 @@ export default function CoursePlayer({ course, userId, courseId}) {
           const data = await res.json();
           setVideos(data);
           
-          // Auto-select first video if available
           if (data.length > 0) {
             const firstVideo = data[0];
             setActive(firstVideo);
             setFirstVideoLoaded(true);
-            
-            // Load previous progress for first video
-            if (courseId && userId) {
-              const loadPreviousProgress = async () => {
-                try {
-                  const progress = await courseService.getContinueWatchingProgress(courseId, userId);
-                  if (progress && progress.contentId === firstVideo._id) {
-                    // Seek to the last watched position
-                    if (playerRef.current && progress.currentTime > 0) {
-                      playerRef.current.seekTo(progress.currentTime, 'seconds');
-                      setCurrentTime(progress.currentTime);
-                      lastSavedTimeRef.current = progress.currentTime;
-                    }
-                  }
-                } catch (error) {
-                  console.error('Failed to load previous progress:', error);
-                }
-              };
-              loadPreviousProgress();
-            }
           }
         } catch (err) {
           console.error('Error loading videos for auto-play:', err);
@@ -77,12 +55,11 @@ export default function CoursePlayer({ course, userId, courseId}) {
     };
 
     loadVideosForAutoPlay();
-  }, [courseId, userId, active._id]); // Only run if no active video
+  }, [courseId, userId, active._id]);
 
-  // Auto-play first video when it's loaded and ready
+  // Auto-play first video when ready
   useEffect(() => {
     if (firstVideoLoaded && active._id) {
-      // Small delay to ensure player is ready
       const timer = setTimeout(() => {
         setPlaying(true);
       }, 500);
@@ -92,8 +69,16 @@ export default function CoursePlayer({ course, userId, courseId}) {
   }, [firstVideoLoaded, active._id]);
 
   // Save progress to continueWatching collection
-  const saveProgress = useCallback(async () => {
-    if (!active._id || !courseId || !userId || currentTime === lastSavedTimeRef.current) {
+  const saveProgress = async () => {
+    if (!active._id || !courseId || !userId || !playing) {
+      return;
+    }
+
+    const now = Date.now();
+    const timeSinceLastSave = now - lastSaveTimeRef.current;
+
+    // Only save if 30 seconds have passed since last save
+    if (timeSinceLastSave < 30000) {
       return;
     }
 
@@ -110,58 +95,27 @@ export default function CoursePlayer({ course, userId, courseId}) {
         duration: Math.floor(duration),
         progressPercentage: duration > 0 ? Math.round((currentTime / duration) * 100) : 0,
         lastWatchedAt: new Date().toISOString(),
-        completed: duration > 0 && currentTime >= duration * 0.95, // 95% watched considered completed
+        completed: duration > 0 && currentTime >= duration * 0.95,
         isActive: true,
       };
 
+      console.log('Saving progress at:', Math.floor(currentTime), 'seconds');
       await courseService.updateContinueWatchingProgress(progressData);
-      lastSavedTimeRef.current = currentTime;
-      lastSaveTimeRef.current = Date.now(); // Update last save time
+      lastSaveTimeRef.current = now;
       
     } catch (error) {
       console.error('Failed to save progress:', error);
     }
-  }, [active, courseId, userId, currentTime, duration, course]);
-
-  // Set up progress saving interval - CHANGED TO 10 SECONDS
-  useEffect(() => {
-    if (playing && duration > 0) {
-      // Clear existing interval
-      if (progressIntervalRef.current) {
-        clearInterval(progressIntervalRef.current);
-      }
-
-      // Set up new interval to save every 10 seconds instead of 5
-      progressIntervalRef.current = setInterval(() => {
-        const now = Date.now();
-        // Only save if at least 10 seconds have passed since last save
-        if (now - lastSaveTimeRef.current >= 10000) {
-          saveProgress();
-        }
-      }, 10000); // Check every 10 seconds
-
-      return () => {
-        if (progressIntervalRef.current) {
-          clearInterval(progressIntervalRef.current);
-        }
-      };
-    }
-  }, [playing, duration, saveProgress]);
-
-  // Save progress when component unmounts or video changes
-  useEffect(() => {
-    return () => {
-      if (progressIntervalRef.current) {
-        clearInterval(progressIntervalRef.current);
-      }
-      // Save final progress when leaving
-      saveProgress();
-    };
-  }, [saveProgress]);
+  };
 
   // Video player event handlers
   const handleProgress = (state) => {
     setCurrentTime(state.playedSeconds);
+    
+    // Save progress every 30 seconds only when playing
+    if (playing) {
+      saveProgress();
+    }
   };
 
   const handleDuration = (duration) => {
@@ -172,13 +126,11 @@ export default function CoursePlayer({ course, userId, courseId}) {
     // Save progress for current video before switching
     await saveProgress();
     
-    // Reset progress tracking for new video
     setActive(video);
     setCurrentTime(0);
-    lastSavedTimeRef.current = 0;
-    lastSaveTimeRef.current = 0; // Reset save timer
-    setPlaying(true); // Auto-play when user selects a video
-    setFirstVideoLoaded(false); // Reset first video flag since user is manually selecting
+    lastSaveTimeRef.current = 0; // Reset timer for new video
+    setPlaying(true);
+    setFirstVideoLoaded(false);
   };
 
   const handleSeek = (time) => {
@@ -192,31 +144,51 @@ export default function CoursePlayer({ course, userId, courseId}) {
     setPlaying(!playing);
   };
 
+  // Save progress when video ends
+  useEffect(() => {
+    if (duration > 0 && currentTime >= duration * 0.95) {
+      saveProgress();
+    }
+  }, [currentTime, duration]);
+
+  // Save progress on unmount
+  useEffect(() => {
+    return () => {
+      saveProgress();
+    };
+  }, []);
+
   const SIDEBAR_PERCENT = '30%';
   const SIDEBAR_MAX_WIDTH = 420;
   const COLLAPSED_WIDTH = 36;
 
   // Progress display component
-  const ProgressIndicator = () => (
-    <div style={{
-      position: 'absolute',
-      top: 10,
-      right: 10,
-      background: 'rgba(0,0,0,0.7)',
-      color: 'white',
-      padding: '4px 8px',
-      borderRadius: 4,
-      fontSize: 12,
-      zIndex: 10,
-    }}>
-      Progress: {duration > 0 ? Math.round((currentTime / duration) * 100) : 0}%
-      {lastSavedTimeRef.current > 0 && (
+  const ProgressIndicator = () => {
+    const timeSinceLastSave = Date.now() - lastSaveTimeRef.current;
+    const secondsUntilNextSave = Math.max(0, Math.ceil((30000 - timeSinceLastSave) / 1000));
+    
+    return (
+      <div style={{
+        position: 'absolute',
+        top: 10,
+        right: 10,
+        background: 'rgba(0,0,0,0.7)',
+        color: 'white',
+        padding: '4px 8px',
+        borderRadius: 4,
+        fontSize: 12,
+        zIndex: 10,
+      }}>
+        <div>Progress: {duration > 0 ? Math.round((currentTime / duration) * 100) : 0}%</div>
         <div style={{ fontSize: 10, opacity: 0.8 }}>
-          Saved: {Math.floor(lastSavedTimeRef.current)}s
+          Last Saved: {lastSaveTimeRef.current > 0 ? `${secondsUntilNextSave}s ago` : 'Never'}
         </div>
-      )}
-    </div>
-  );
+        <div style={{ fontSize: 10, opacity: 0.8 }}>
+          Next Save: {playing ? `${secondsUntilNextSave}s` : 'Paused'}
+        </div>
+      </div>
+    );
+  };
 
   // Loading state for videos
   if (videos.length === 0 && !active._id) {
@@ -253,12 +225,10 @@ export default function CoursePlayer({ course, userId, courseId}) {
             onProgress={handleProgress}
             onDuration={handleDuration}
             onEnded={() => {
-              // Mark as completed when video ends
               setCurrentTime(duration);
               saveProgress();
             }}
             onReady={() => {
-              // Auto-play when player is ready (for first video)
               if (firstVideoLoaded && !playing) {
                 setPlaying(true);
               }
@@ -266,7 +236,6 @@ export default function CoursePlayer({ course, userId, courseId}) {
           />
           <ProgressIndicator />
           
-          {/* Play/Pause overlay for better UX */}
           {!playing && currentTime === 0 && (
             <div 
               style={{
@@ -315,7 +284,6 @@ export default function CoursePlayer({ course, userId, courseId}) {
         >
           {sidebarOpen ? (
             <>
-              {/* Header */}
               <div
                 style={{
                   display: 'flex',
@@ -331,7 +299,6 @@ export default function CoursePlayer({ course, userId, courseId}) {
                 <Button icon="pi pi-angle-left" className="p-button-text" onClick={() => setSidebarOpen(false)} />
               </div>
 
-              {/* Tabs */}
               <div style={{ display: 'flex', gap: 8, padding: '8px 10px', borderBottom: '1px solid #eee' }}>
                 <button
                   onClick={() => setActiveTab('videos')}
@@ -361,7 +328,6 @@ export default function CoursePlayer({ course, userId, courseId}) {
                 </button>
               </div>
 
-              {/* Content */}
               <div style={{ flex: 1, overflow: 'auto', padding: 10 }}>
                 {activeTab === 'videos' && (
                   <VideoList
@@ -369,7 +335,7 @@ export default function CoursePlayer({ course, userId, courseId}) {
                     handleVideoClick={handleVideoClick}
                     courseId={courseId}
                     userId={userId}
-                    activeVideoId={active._id} // Pass active video to highlight it
+                    activeVideoId={active._id}
                   />
                 )}
 
