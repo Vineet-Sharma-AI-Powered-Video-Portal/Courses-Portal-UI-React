@@ -88,6 +88,12 @@ export default function CoursePlayer({ course, userId, courseId}) {
         courseId,
         sectionId: active.sectionId || active._id,
         contentId: active._id,
+        // Required fields from ContinueWatching type
+        courseTitle: course?.title || active.courseTitle || 'Unknown Course',
+        sectionTitle: active.section || 'Unknown Section',
+        videoTitle: active.title || active.videoFilename || 'Untitled Video',
+        videoFile: active.videoFilename || '',
+        // Original fields
         title: active.videoFilename || active.title || 'Untitled Video',
         description: active.description || `Video from ${course?.title || 'Unknown Course'}`,
         thumbnail: active.thumbnail || course?.courseImg || '',
@@ -97,15 +103,48 @@ export default function CoursePlayer({ course, userId, courseId}) {
         lastWatchedAt: new Date().toISOString(),
         completed: duration > 0 && currentTime >= duration * 0.95,
         isActive: true,
+        deviceInfo: {
+          platform: typeof window !== 'undefined' ? window.navigator.platform : 'Unknown',
+          browser: typeof window !== 'undefined' ? getBrowserName() : 'Unknown',
+          deviceType: getDeviceType(),
+          userAgent: typeof window !== 'undefined' ? window.navigator.userAgent : 'Unknown',
+          ipAddress: '127.0.0.1', // This would typically come from your backend
+          isMobile: /iPhone|iPad|iPod|Android/i.test(typeof window !== 'undefined' ? window.navigator.userAgent : ''),
+          isTablet: /iPad|Android/i.test(typeof window !== 'undefined' ? window.navigator.userAgent : '') && !/Mobile/i.test(typeof window !== 'undefined' ? window.navigator.userAgent : ''),
+          isDesktop: !/iPhone|iPad|iPod|Android/i.test(typeof window !== 'undefined' ? window.navigator.userAgent : '')
+        }
       };
 
-      console.log('Saving progress at:', Math.floor(currentTime), 'seconds');
+      //console.log('Saving progress at:', Math.floor(currentTime), 'seconds');
+      //console.log('Progress data:', progressData);
       await courseService.updateContinueWatchingProgress(progressData);
       lastSaveTimeRef.current = now;
       
     } catch (error) {
       console.error('Failed to save progress:', error);
     }
+  };
+
+  // Helper function to get browser name
+  const getBrowserName = () => {
+    if (typeof window === 'undefined') return 'Unknown';
+    
+    const userAgent = window.navigator.userAgent;
+    if (userAgent.includes('Chrome')) return 'Chrome';
+    if (userAgent.includes('Firefox')) return 'Firefox';
+    if (userAgent.includes('Safari')) return 'Safari';
+    if (userAgent.includes('Edge')) return 'Edge';
+    return 'Unknown';
+  };
+
+  // Helper function to get device type
+  const getDeviceType = () => {
+    if (typeof window === 'undefined') return 'Desktop';
+    
+    const userAgent = window.navigator.userAgent;
+    if (/Mobile/i.test(userAgent)) return 'Mobile';
+    if (/Tablet|iPad/i.test(userAgent)) return 'Tablet';
+    return 'Desktop';
   };
 
   // Video player event handlers
@@ -181,7 +220,7 @@ export default function CoursePlayer({ course, userId, courseId}) {
       }}>
         <div>Progress: {duration > 0 ? Math.round((currentTime / duration) * 100) : 0}%</div>
         <div style={{ fontSize: 10, opacity: 0.8 }}>
-          Last Saved: {lastSaveTimeRef.current > 0 ? `${secondsUntilNextSave}s ago` : 'Never'}
+          Last Saved: {lastSaveTimeRef.current > 0 ? `${Math.floor(timeSinceLastSave / 1000)}s ago` : 'Never'}
         </div>
         <div style={{ fontSize: 10, opacity: 0.8 }}>
           Next Save: {playing ? `${secondsUntilNextSave}s` : 'Paused'}

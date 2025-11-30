@@ -131,8 +131,8 @@ export default function VideoList({ index, handleVideoClick, courseId, userId, a
             const bookmarked = isBookmarked(video._id);
             const isActive = activeVideoId === video._id;
             
-            console.log('Video:', video._id, 'isActive:', isActive); // Debug log
-            
+            //console.log('Video:', video._id, 'isActive:', isActive); // Debug log
+            // TODO - Too Many calls
             return (
               <div
                 key={video._id}

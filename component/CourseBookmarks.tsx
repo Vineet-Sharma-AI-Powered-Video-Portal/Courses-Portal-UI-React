@@ -163,7 +163,7 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
 
   const handleEditSave = async (bookmarkId: string, field: 'title' | 'notes', value: string) => {
     try {
-      const updatedBookmark = await courseService.updateBookmark(bookmarkId, { [field]: value });
+      const updatedBookmark = await courseService.updateBookmark(bookmarkId, { [field]: value,  userId: userId });
 
       setBookmarks(prev =>
         prev.map(bookmark =>
