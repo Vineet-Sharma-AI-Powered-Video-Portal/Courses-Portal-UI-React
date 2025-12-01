@@ -14,7 +14,16 @@ const AppMenu = () => {
         {
             label: 'Home',
             items: [{ label: 'Dashboard', icon: 'pi pi-fw pi-home', to: '/' }]
-        },
+        }
+        ,
+        {
+            label: 'Course Management',
+            items: [
+                { label: 'Courses', icon: 'pi pi-book', to: '/admin/courses' },
+                { label: 'Course Contents', icon: 'pi pi-video', to: '/admin/course-contents' },
+            ]
+        }
+        ,
         {
             label: 'UI Components',
             items: [

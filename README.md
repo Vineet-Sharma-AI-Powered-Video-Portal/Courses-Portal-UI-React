@@ -29,6 +29,7 @@ The Courses Portal is a full-stack web application designed for managing and del
 
 ### For Administrators
 - **Course Management**: Create, edit, and delete courses
+- **Course Content Management**: Advanced admin interface for managing course videos, transcripts, and materials
 - **Content Management**: Upload and organize course materials
 - **Asset Management**: Manage documents, PDFs, and supplementary materials
 - **User Management**: Admin panel for user administration
@@ -44,10 +45,15 @@ courses-portal/
 ├── app/                    # Next.js App Router pages
 │   ├── (main)/           # Public routes
 │   ├── admin/            # Admin panel routes
+│   │   ├── courses/      # Course management
+│   │   ├── content/      # Course content management (new)
+│   │   └── users/        # User management
 │   ├── auth/             # Authentication routes
 │   ├── api/              # API routes
 │   └── course/           # Course-related routes
 ├── components/           # Reusable React components
+│   ├── admin/           # Admin-specific components
+│   │   └── content/     # Course content admin components (new)
 ├── context/             # React context providers
 ├── layout/              # Application layouts
 ├── services/            # API service layers
@@ -161,27 +167,31 @@ graph TB
         F --> H[Course Service]
         F --> I[User Service]
         F --> J[Progress Service]
+        F --> K[Content Admin Service]
     end
     
     subgraph Database
-        K[MongoDB] --> L[Courses]
-        K --> M[Users]
-        K --> N[Progress]
-        K --> O[Bookmarks]
+        L[MongoDB] --> M[Courses]
+        L --> N[Users]
+        L --> O[Progress]
+        L --> P[Bookmarks]
+        L --> Q[Course Content]
     end
     
     A --> F
-    F --> K
+    F --> L
     
     subgraph External Services
-        P[Google OAuth]
-        Q[File Storage]
-        R[Video Streaming]
+        R[Google OAuth]
+        S[File Storage]
+        T[Video Streaming]
+        U[Video Processing]
     end
     
-    G --> P
-    H --> Q
-    H --> R
+    G --> R
+    H --> S
+    H --> T
+    K --> U
 ```
 
 ### Component Hierarchy
@@ -210,20 +220,30 @@ graph TD
     H --> Q[Course Management]
     H --> R[User Management]
     H --> S[Analytics Dashboard]
+    H --> T[Course Content Admin]
     
-    I --> T[Login Form]
-    I --> U[OAuth Handler]
+    I --> U[Login Form]
+    I --> V[OAuth Handler]
     
-    subgraph Shared Components
-        V[Loading Spinner]
-        W[Modal Dialog]
-        X[Pagination]
-        Y[Theme Switcher]
+    subgraph Course Content Admin Components
+        T --> W[Content List]
+        T --> X[Content Editor]
+        T --> Y[Video Uploader]
+        T --> Z[Bulk Operations]
+        T --> AA[Transcript Manager]
     end
     
-    F --> V
-    G --> V
-    H --> V
+    subgraph Shared Components
+        AB[Loading Spinner]
+        AC[Modal Dialog]
+        AD[Pagination]
+        AE[Theme Switcher]
+    end
+    
+    F --> AB
+    G --> AB
+    H --> AB
+    T --> AB
 ```
 
 ### Data Flow Diagram
@@ -272,28 +292,38 @@ sequenceDiagram
     Note over A,S: Token automatically<br/>injected in all API calls
 ```
 
-### Course Management Flow
+### Course Content Management Flow
 ```mermaid
 stateDiagram-v2
-    [*] --> CourseCatalog
-    CourseCatalog --> CourseDetail: Select Course
-    CourseDetail --> CoursePlayer: Start Learning
-    CoursePlayer --> ProgressTracking: Video Progress
-    ProgressTracking --> BookmarkSystem: Add Bookmark
-    BookmarkSystem --> CoursePlayer: Continue Learning
+    [*] --> ContentDashboard
+    ContentDashboard --> ContentList: View All Content
+    ContentList --> ContentEditor: Edit Item
+    ContentList --> ContentUpload: Add New
     
-    state CoursePlayer {
-        [*] --> VideoPlayback
-        VideoPlayback --> TranscriptSync
-        TranscriptSync --> NoteTaking
-        NoteTaking --> VideoPlayback
+    state ContentEditor {
+        [*] --> EditMetadata
+        EditMetadata --> UploadVideo
+        UploadVideo --> EditTranscript
+        EditTranscript --> SetThumbnail
+        SetThumbnail --> PreviewContent
+        PreviewContent --> [*]
     }
     
-    state AdminFlow {
-        [*] --> CourseManagement
-        CourseManagement --> ContentUpload
-        ContentUpload --> CoursePublishing
-        CoursePublishing --> Analytics
+    state ContentUpload {
+        [*] --> SelectCourse
+        SelectCourse --> UploadFiles
+        UploadFiles --> ProcessVideos
+        ProcessVideos --> GenerateTranscripts
+        GenerateTranscripts --> PublishContent
+        PublishContent --> [*]
+    }
+    
+    state BulkOperations {
+        [*] --> SelectMultiple
+        SelectMultiple --> BatchEdit
+        BatchEdit --> BulkUpdate
+        BulkUpdate --> StatusUpdate
+        StatusUpdate --> [*]
     }
 ```
 
@@ -306,6 +336,7 @@ erDiagram
     COURSES ||--o{ COURSE_CONTENT : contains
     COURSES ||--o{ PROGRESS : tracks
     COURSE_CONTENT ||--o{ BOOKMARKS : referenced_in
+    COURSE_CONTENT ||--o{ CONTENT_METADATA : has
     
     USERS {
         string id PK
@@ -333,6 +364,22 @@ erDiagram
         string transcript
         integer duration
         integer order_index
+        string status
+        datetime created_at
+        datetime updated_at
+        string created_by FK
+    }
+    
+    CONTENT_METADATA {
+        string id PK
+        string content_id FK
+        string video_format
+        integer file_size
+        string resolution
+        string thumbnail_url
+        string processing_status
+        json transcript_data
+        datetime processed_at
     }
     
     PROGRESS {
@@ -357,6 +404,35 @@ erDiagram
 ```
 
 ## 🔌 API Documentation
+
+### Course Content Admin Endpoints (NEW)
+```
+// Course Content Management
+GET    /api/v1/admin/content                  # List all course content with filters
+GET    /api/v1/admin/content/:id              # Get specific content details
+POST   /api/v1/admin/content                  # Create new course content
+PUT    /api/v1/admin/content/:id              # Update course content
+DELETE /api/v1/admin/content/:id              # Delete course content
+
+// Bulk Operations
+POST   /api/v1/admin/content/bulk-update      # Bulk update content status
+POST   /api/v1/admin/content/bulk-delete      # Bulk delete content
+POST   /api/v1/admin/content/reorder          # Reorder content items
+
+// Video Processing
+POST   /api/v1/admin/content/upload-video     # Upload video file
+POST   /api/v1/admin/content/process/:id      # Process video (transcoding, thumbnails)
+GET    /api/v1/admin/content/processing-status/:id  # Check processing status
+
+// Transcript Management
+POST   /api/v1/admin/content/transcript/:id   # Upload transcript
+PUT    /api/v1/admin/content/transcript/:id   # Update transcript
+POST   /api/v1/admin/content/generate-transcript/:id  # Auto-generate transcript
+
+// Content Statistics
+GET    /api/v1/admin/content/stats            # Get content statistics
+GET    /api/v1/admin/content/usage/:id        # Get content usage analytics
+```
 
 ### Course Service Endpoints
 ```
@@ -418,6 +494,35 @@ NEXTAUTH_SECRET=your-production-secret
 ```
 
 ## 📝 Change Log
+
+### [Date: 2025-12-01]
+
+#### Added
+- **Course Content Admin Interface**: Complete admin panel for managing course videos, transcripts, and learning materials
+- **Advanced Content Editor**: Rich text editor with video preview and metadata management
+- **Bulk Operations**: Support for batch updates, deletions, and status changes
+- **Video Processing Pipeline**: Automated video transcoding and thumbnail generation
+- **Transcript Management**: Upload, edit, and auto-generate video transcripts
+- **Content Reordering**: Drag-and-drop interface for arranging course materials
+- **Processing Status Tracking**: Real-time monitoring of video processing jobs
+- **Usage Analytics**: Detailed statistics on content engagement and performance
+- **Admin Dashboard**: Dedicated content management dashboard with search and filters
+
+#### Technical Implementation
+- **New API Endpoints**: Comprehensive REST API for content management
+- **Content Service Layer**: Dedicated service for handling video processing
+- **Database Schema**: Enhanced content tables with metadata and processing info
+- **React Components**: Modular admin components with PrimeReact
+- **File Upload System**: Robust multi-part upload with progress tracking
+- **Background Jobs**: Queue-based processing for video encoding
+- **Permission System**: Role-based access control for content management
+
+#### Enhanced
+- **Admin Navigation**: Updated sidebar with content management section
+- **Responsive Design**: Mobile-friendly admin interface
+- **Error Handling**: Comprehensive error states and user feedback
+- **Performance**: Optimized loading and caching for content lists
+- **Accessibility**: ARIA labels and keyboard navigation for admin tools
 
 ### [Date: 2025-11-30]
 
