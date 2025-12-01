@@ -29,7 +29,7 @@ const LoginPage = () => {
 
     const getGoogleLoginUrl = () => {
         const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://192.168.1.8:8000';
-        return `${baseUrl}/api/v1/auth/google/login`;
+        return `${baseUrl}/auth/google/login`;
     };
 
     const handleLocalLogin = async (e: React.FormEvent) => {
