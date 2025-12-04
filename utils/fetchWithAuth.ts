@@ -1,24 +1,47 @@
+// utils/fetchWithAuth.ts
 import { getStoredToken } from './tokenStore';
+import { refreshAccessToken } from '@/services/refreshTokenService';
+import { showToast } from '@/component/ToastProvider';
 
-type AuthRequestInit = RequestInit & {
-  authToken?: string | null;
+export const fetchWithAuth = async (
+    url: string,
+    options: RequestInit = {}
+): Promise<Response> => {
+    let token = getStoredToken();
+
+    const makeRequest = async (authToken: string | null) => {
+        const headers = {
+            'Content-Type': 'application/json',
+            ...(authToken && { 'Authorization': `Bearer ${authToken}` }),
+            ...options.headers,
+        };
+
+        return fetch(url, {
+            ...options,
+            headers,
+        });
+    };
+
+    try {
+        let response = await makeRequest(token);
+
+        // If token is expired, try to refresh it and retry
+        if (response.status === 401) {
+            console.log('Token expired, attempting refresh...');
+            const newToken = await refreshAccessToken();
+            
+            if (newToken) {
+                // Retry with new token
+                response = await makeRequest(newToken);
+            } else {
+                showToast('error', 'Session Expired', 'Please login again');
+                throw new Error('Authentication failed');
+            }
+        }
+
+        return response;
+    } catch (error) {
+        console.error('Fetch with auth error:', error);
+        throw error;
+    }
 };
-
-export async function fetchWithAuth(input: RequestInfo | URL, init: AuthRequestInit = {}) {
-  const { authToken, headers: initialHeaders, ...rest } = init;
-  const token = authToken ?? getStoredToken();
-  const headers = new Headers(initialHeaders || {});
-
-  if (!headers.has('Content-Type') && !(init.body instanceof FormData)) {
-    headers.set('Content-Type', 'application/json');
-  }
-
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-
-  return fetch(input, {
-    ...rest,
-    headers,
-  });
-}

@@ -1,0 +1,114 @@
+/* styles/components/profile-menu.css */
+.profile-menu-container {
+    position: fixed;
+    z-index: 9999;
+    animation: slideDown 0.2s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.profile-menu-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.1);
+    z-index: 9998;
+}
+
+.profile-menu-content {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    border: 1px solid #e5e7eb;
+    overflow: hidden;
+    width: 320px;
+    max-width: calc(100vw - 32px);
+}
+
+.profile-menu-header {
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    padding: 1.5rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.profile-menu-avatar {
+    border: 3px solid white;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.profile-menu-timer {
+    background: white;
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1rem;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.profile-menu-items {
+    padding: 0.5rem 0;
+}
+
+.profile-menu-item {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem 1.5rem;
+    text-decoration: none;
+    color: #374151;
+    transition: all 0.2s;
+    border-left: 3px solid transparent;
+}
+
+.profile-menu-item:hover {
+    background-color: #f9fafb;
+    border-left-color: #3b82f6;
+    color: #1f2937;
+}
+
+.profile-menu-item-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 0.75rem;
+    transition: all 0.2s;
+}
+
+.profile-menu-item:hover .profile-menu-item-icon {
+    transform: scale(1.05);
+}
+
+.profile-menu-footer {
+    background-color: #f9fafb;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid #e5e7eb;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+    .profile-menu-content {
+        width: 280px;
+        max-width: calc(100vw - 24px);
+    }
+    
+    .profile-menu-header {
+        padding: 1rem;
+    }
+    
+    .profile-menu-item {
+        padding: 0.75rem 1rem;
+    }
+}
