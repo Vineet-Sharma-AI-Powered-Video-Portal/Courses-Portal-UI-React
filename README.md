@@ -37,7 +37,7 @@ The Courses Portal is a full-stack web application designed for managing and del
 
 ## Screens
 
-|<a href="documents/Screenshot1.png" width="250"><img src="documents/Screenshot1.png" width="250"></a> | <a href="documents/Screenshot2.png" width="250"><img src="documents/Screenshot2.png" width="250"></a>|<a href="documents/Screenshot3.png" width="250"><img src="documents/Screenshot3.png" width="250"></a>|<a href="documents/Screenshot4.png" width="250"><img src="documents/Screenshot4.png" width="250"></a>|<a href="documents/Screenshot5.png" width="250"><img src="documents/Screenshot5.png" width="250"></a>|<a href="documents/Screenshot6.png" width="250"><img src="documents/Screenshot6.png" width="250"></a>|<a href="documents/Screenshot7.png" width="250"><img src="documents/Screenshot7.png" width="250"></a>|
+|<a href="documents/Screenshot8.png" width="250"><img src="documents/Screenshot1.png" width="250"></a> | <a href="documents/Screenshot2.png" width="250"><img src="documents/Screenshot2.png" width="250"></a>|<a href="documents/Screenshot3.png" width="250"><img src="documents/Screenshot3.png" width="250"></a>|<a href="documents/Screenshot4.png" width="250"><img src="documents/Screenshot4.png" width="250"></a>|<a href="documents/Screenshot5.png" width="250"><img src="documents/Screenshot5.png" width="250"></a>|<a href="documents/Screenshot6.png" width="250"><img src="documents/Screenshot6.png" width="250"></a>|<a href="documents/Screenshot7.png" width="250"><img src="documents/Screenshot7.png" width="250"></a>|
 
 ## 🏗️ Project Structure
 ```
