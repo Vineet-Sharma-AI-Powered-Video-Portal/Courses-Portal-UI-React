@@ -1,86 +1,90 @@
 // services/authService.ts
+import { getStoredToken, setStoredToken, setRefreshToken } from '@/utils/tokenStore';
+import { refreshAccessToken } from './refreshTokenService';
 
-import { apiService } from './api';
-import { User } from '@/utils/tokenStore';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://192.168.1.8:8000';
 
 export interface LoginCredentials {
-  email: string;
-  password: string;
+    username: string;
+    password: string;
 }
 
-export interface RegisterData {
-  email: string;
-  password: string;
-  name?: string;
+export interface LoginResponse {
+    access_token: string;
+    refresh_token?: string;
+    token_type: string;
+    user: any;
 }
 
-export interface AuthResponse {
-  token: string;
-  user: User;
-}
+export const authService = {
+    async login(credentials: LoginCredentials): Promise<LoginResponse> {
+        const response = await fetch(`${API_BASE_URL}/api/v1/auth/hybrid/login`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(credentials),
+        });
 
-class AuthService {
-  async login(credentials: LoginCredentials): Promise<AuthResponse> {
-    try {
-      const response = await apiService.post<AuthResponse>('/auth/login', credentials);
-      return response;
-    } catch (error) {
-      console.error('Login error:', error);
-      throw error;
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.detail || 'Login failed');
+        }
+
+        const data = await response.json();
+        
+        // Store tokens
+        setStoredToken(data.access_token);
+        if (data.refresh_token) {
+            setRefreshToken(data.refresh_token);
+        }
+        
+        return data;
+    },
+
+    async logout(): Promise<void> {
+        const token = getStoredToken();
+        
+        try {
+            await fetch(`${API_BASE_URL}/api/v1/auth/logout`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+            });
+        } catch (error) {
+            console.error('Logout API error:', error);
+        } finally {
+            // Always clear local tokens
+            setStoredToken(null);
+            setRefreshToken(null);
+        }
+    },
+
+    async refreshToken(): Promise<string | null> {
+        return await refreshAccessToken();
+    },
+
+    async getCurrentUser() {
+        const token = getStoredToken();
+        
+        if (!token) {
+            throw new Error('No token available');
+        }
+
+        const response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
+            method: 'GET',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json',
+            },
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to fetch user data');
+        }
+
+        return await response.json();
     }
-  }
-
-  async register(userData: RegisterData): Promise<AuthResponse> {
-    try {
-      const response = await apiService.post<AuthResponse>('/auth/register', userData);
-      return response;
-    } catch (error) {
-      console.error('Registration error:', error);
-      throw error;
-    }
-  }
-
-  async getCurrentUser(): Promise<User> {
-    try {
-      const response = await apiService.get<User>('/auth/me');
-      return response;
-    } catch (error) {
-      console.error('Get current user error:', error);
-      throw error;
-    }
-  }
-
-  async updateProfile(userData: Partial<User>): Promise<User> {
-    try {
-      const response = await apiService.put<User>('/auth/profile', userData);
-      return response;
-    } catch (error) {
-      console.error('Update profile error:', error);
-      throw error;
-    }
-  }
-
-  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    try {
-      await apiService.put('/auth/change-password', {
-        currentPassword,
-        newPassword
-      });
-    } catch (error) {
-      console.error('Change password error:', error);
-      throw error;
-    }
-  }
-
-  async logout(): Promise<void> {
-    try {
-      // Call logout endpoint if your backend has one
-      await apiService.post('/auth/logout');
-    } catch (error) {
-      console.error('Logout error:', error);
-      // Still proceed with client-side logout even if API call fails
-    }
-  }
-}
-
-export const authService = new AuthService();
+};
