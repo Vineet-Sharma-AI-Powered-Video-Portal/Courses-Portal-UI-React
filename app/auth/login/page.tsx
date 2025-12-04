@@ -23,8 +23,8 @@ const LoginPage = () => {
     const toast = useRef<Toast>(null);
     const router = useRouter();
 
-    const containerClassName = classNames('surface-ground flex align-items-center justify-content-center min-h-screen min-w-screen overflow-hidden', { 
-        'p-input-filled': layoutConfig.inputStyle === 'filled' 
+    const containerClassName = classNames('surface-ground flex align-items-center justify-content-center min-h-screen min-w-screen overflow-hidden', {
+        'p-input-filled': layoutConfig.inputStyle === 'filled'
     });
 
     const getGoogleLoginUrl = () => {
@@ -34,7 +34,6 @@ const LoginPage = () => {
 
     const handleLocalLogin = async (e: React.FormEvent) => {
         e.preventDefault();
-        
         if (!email || !password) {
             toast.current?.show({
                 severity: 'error',
@@ -64,10 +63,11 @@ const LoginPage = () => {
             if (!response.ok) {
                 throw new Error(data.detail || 'Login failed');
             }
-            console.log(data.user);
-            // Store the access token
-            console.log(data.access_token);
-            setToken(data.access_token);
+
+            console.log('Login response:', data);
+
+            // Store both access and refresh tokens
+            setToken(data.access_token, data.refresh_token);
             setUser(data.user);
 
             toast.current?.show({
@@ -95,14 +95,15 @@ const LoginPage = () => {
         }
     };
 
+
     return (
         <div className={containerClassName}>
             <Toast ref={toast} />
             <div className="flex flex-column align-items-center justify-content-center">
-                <img 
-                    src={`/layout/images/logo-${layoutConfig.colorScheme === 'light' ? 'dark' : 'white'}.svg`} 
-                    alt="Courses Portal logo" 
-                    className="mb-5 w-6rem flex-shrink-0" 
+                <img
+                    src={`/layout/images/logo-${layoutConfig.colorScheme === 'light' ? 'dark' : 'white'}.svg`}
+                    alt="Courses Portal logo"
+                    className="mb-5 w-6rem flex-shrink-0"
                 />
                 <div
                     style={{
@@ -123,12 +124,12 @@ const LoginPage = () => {
                             <label htmlFor="email" className="block text-900 text-xl font-medium mb-2">
                                 Email
                             </label>
-                            <InputText 
-                                id="email" 
-                                type="email" 
-                                placeholder="Email address" 
-                                className="w-full md:w-30rem mb-5" 
-                                style={{ padding: '1rem' }} 
+                            <InputText
+                                id="email"
+                                type="email"
+                                placeholder="Email address"
+                                className="w-full md:w-30rem mb-5"
+                                style={{ padding: '1rem' }}
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
@@ -137,13 +138,13 @@ const LoginPage = () => {
                             <label htmlFor="password" className="block text-900 font-medium text-xl mb-2">
                                 Password
                             </label>
-                            <Password 
-                                inputId="password" 
-                                value={password} 
-                                onChange={(e) => setPassword(e.target.value)} 
-                                placeholder="Password" 
-                                toggleMask 
-                                className="w-full mb-5" 
+                            <Password
+                                inputId="password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                placeholder="Password"
+                                toggleMask
+                                className="w-full mb-5"
                                 inputClassName="w-full p-3 md:w-30rem"
                                 feedback={false}
                                 required
@@ -151,10 +152,10 @@ const LoginPage = () => {
 
                             <div className="flex align-items-center justify-content-between mb-5 gap-5">
                                 <div className="flex align-items-center">
-                                    <Checkbox 
-                                        inputId="rememberme" 
-                                        checked={checked} 
-                                        onChange={(e) => setChecked(e.checked ?? false)} 
+                                    <Checkbox
+                                        inputId="rememberme"
+                                        checked={checked}
+                                        onChange={(e) => setChecked(e.checked ?? false)}
                                         className="mr-2"
                                     />
                                     <label htmlFor="rememberme">Remember me</label>
@@ -163,10 +164,10 @@ const LoginPage = () => {
                                     Forgot password?
                                 </a>
                             </div>
-                            
-                            <Button 
-                                label="Sign In" 
-                                className="w-full p-3 text-xl" 
+
+                            <Button
+                                label="Sign In"
+                                className="w-full p-3 text-xl"
                                 type="submit"
                                 loading={loading}
                             />
@@ -182,19 +183,19 @@ const LoginPage = () => {
                         {/* Social Login */}
                         <div className="text-center">
                             <p className="text-600 mb-4">Continue with social account</p>
-                            
-                            <a 
+
+                            <a
                                 href={getGoogleLoginUrl()}
                                 className="no-underline"
                             >
-                                <Button 
-                                    label="Continue with Google" 
-                                    icon="pi pi-google" 
+                                <Button
+                                    label="Continue with Google"
+                                    icon="pi pi-google"
                                     className="w-full p-3 text-xl mb-3 p-button-outlined"
                                     type="button"
                                 />
                             </a>
-                            
+
                             {/* You can add more social login buttons here */}
                             {/* <Button 
                                 label="Continue with GitHub" 

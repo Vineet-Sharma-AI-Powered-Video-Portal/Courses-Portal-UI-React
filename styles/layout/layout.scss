@@ -9,3 +9,364 @@
 @import "./_responsive";
 @import "./_utils";
 @import "./_typography";
+// @import "./_profile-menu.css";
+
+/* Add these styles to your existing layout.scss */
+
+/* AppTopbar Styles */
+.layout-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    height: 64px;
+    background-color: var(--surface-card);
+    border-bottom: 1px solid var(--surface-border);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.layout-topbar-logo {
+    display: flex;
+    align-items: center;
+    color: var(--text-color);
+    text-decoration: none;
+    font-size: 1.25rem;
+    font-weight: 600;
+    gap: 12px;
+}
+
+.layout-topbar-logo:hover {
+    color: var(--primary-color);
+}
+
+.layout-topbar-nav {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    margin: 0 24px;
+}
+
+.nav-link {
+    color: var(--text-color-secondary);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 8px 0;
+    position: relative;
+    transition: color 0.2s;
+}
+
+.nav-link:hover {
+    color: var(--primary-color);
+}
+
+.nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background-color: var(--primary-color);
+    transition: width 0.2s;
+}
+
+.nav-link:hover::after {
+    width: 100%;
+}
+
+.layout-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.profile-dropdown-container {
+    position: relative;
+}
+
+.profile-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: none;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-color);
+    transition: background-color 0.2s;
+}
+
+.profile-button:hover {
+    background-color: var(--surface-hover);
+}
+
+.profile-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.profile-avatar-placeholder {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: var(--surface-ground);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-color-secondary);
+}
+
+.profile-name {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.layout-topbar-menu-button {
+    display: none;
+    background: none;
+    border: none;
+    color: var(--text-color);
+    cursor: pointer;
+    padding: 8px;
+    border-radius: 6px;
+}
+
+.layout-topbar-menu-button:hover {
+    background-color: var(--surface-hover);
+}
+
+/* ProfileMenu Styles */
+.profile-menu-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: transparent;
+    z-index: 49;
+}
+
+.profile-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 320px;
+    background-color: var(--surface-card);
+    border: 1px solid var(--surface-border);
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+    z-index: 50;
+    overflow: hidden;
+}
+
+.profile-menu-header {
+    padding: 20px;
+    border-bottom: 1px solid var(--surface-border);
+    background-color: var(--surface-ground);
+}
+
+.profile-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.profile-avatar-large {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.profile-details {
+    flex: 1;
+}
+
+.profile-name {
+    font-weight: 600;
+    color: var(--text-color);
+    margin-bottom: 4px;
+}
+
+.profile-email {
+    font-size: 0.875rem;
+    color: var(--text-color-secondary);
+    margin-bottom: 4px;
+}
+
+.profile-role {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    background-color: var(--primary-color);
+    color: white;
+    border-radius: 12px;
+    display: inline-block;
+}
+
+.token-timer {
+    background-color: var(--surface-card);
+    border: 1px solid var(--surface-border);
+    border-radius: 8px;
+    padding: 12px;
+}
+
+.timer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 0.875rem;
+    color: var(--text-color-secondary);
+}
+
+.timer-value {
+    font-weight: 600;
+}
+
+.timer-value.text-danger {
+    color: var(--red-500);
+}
+
+.timer-value.text-success {
+    color: var(--green-500);
+}
+
+.progress-bar {
+    height: 6px;
+    background-color: var(--surface-ground);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+
+.progress-fill {
+    height: 100%;
+    transition: width 0.3s;
+}
+
+.progress-fill.bg-danger {
+    background-color: var(--red-500);
+}
+
+.progress-fill.bg-success {
+    background-color: var(--green-500);
+}
+
+.refresh-button {
+    width: 100%;
+    padding: 8px;
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.875rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background-color 0.2s;
+}
+
+.refresh-button:hover {
+    background-color: var(--primary-600);
+}
+
+.profile-menu-items {
+    padding: 8px 0;
+}
+
+.profile-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    text-decoration: none;
+    color: var(--text-color);
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.profile-menu-item:hover {
+    background-color: var(--surface-hover);
+}
+
+.profile-menu-item i {
+    color: var(--text-color-secondary);
+    width: 20px;
+}
+
+.item-title {
+    font-weight: 500;
+    margin-bottom: 2px;
+}
+
+.item-description {
+    font-size: 0.75rem;
+    color: var(--text-color-secondary);
+}
+
+.profile-menu-divider {
+    height: 1px;
+    background-color: var(--surface-border);
+    margin: 8px 0;
+}
+
+.logout-item i {
+    color: var(--red-500);
+}
+
+.logout-item .item-title {
+    color: var(--red-500);
+}
+
+.profile-menu-footer {
+    padding: 12px 20px;
+    background-color: var(--surface-ground);
+    border-top: 1px solid var(--surface-border);
+}
+
+.footer-text {
+    font-size: 0.875rem;
+    color: var(--text-color-secondary);
+}
+
+.status-active {
+    color: var(--green-500);
+    font-weight: 600;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .layout-topbar {
+        padding: 0 16px;
+    }
+    
+    .layout-topbar-nav {
+        display: none;
+    }
+    
+    .layout-topbar-menu-button {
+        display: block;
+    }
+    
+    .profile-name {
+        display: none;
+    }
+    
+    .profile-menu {
+        width: 280px;
+        right: -10px;
+    }
+}

@@ -1,3 +1,4 @@
+// layout/AppTopbar.tsx
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
@@ -8,6 +9,7 @@ import { AppTopbarRef } from '@/types';
 import { LayoutContext } from './context/layoutcontext';
 import TokenModal from "../component/TokenModal";
 import { useAuth } from '@/context/AuthContext';
+import ProfileMenu from '@/component/ProfileMenu';
 
 const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
     const { layoutConfig, layoutState, onMenuToggle, showProfileSidebar } = useContext(LayoutContext);
@@ -15,6 +17,7 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
     const menubuttonRef = useRef(null);
     const topbarmenuRef = useRef(null);
     const topbarmenubuttonRef = useRef(null);
+    const profileButtonRef = useRef<HTMLButtonElement>(null);
     const [showProfileMenu, setShowProfileMenu] = useState(false);
 
     useImperativeHandle(ref, () => ({
@@ -23,15 +26,17 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
         topbarmenubutton: topbarmenubuttonRef.current
     }));
 
+    const handleProfileClick = useCallback(() => {
+        setShowProfileMenu(prev => !prev);
+    }, []);
 
-
-    const getLoginUrl = () => {
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://192.168.1.8:8000';
-        return `${baseUrl}/auth/google/login`;
-    };
+    const closeProfileMenu = useCallback(() => {
+        setShowProfileMenu(false);
+    }, []);
 
     return (
-        <div className="layout-topbar" >
+        <div className="layout-topbar">
+            {/* Logo on the left */}
             <Link href="/" className="layout-topbar-logo">
                 <img 
                     src={`/layout/images/logo-${layoutConfig.colorScheme !== 'light' ? 'white' : 'dark'}.svg`} 
@@ -41,77 +46,76 @@ const AppTopbar = forwardRef<AppTopbarRef>((props, ref) => {
                 />
                 <span>Courses Portal</span>
             </Link>
-            
-            <TokenModal />
 
-            {/* Profile Button */}
-            <button 
-                ref={topbarmenubuttonRef} 
-                type="button" 
-                className="p-link layout-topbar-menu-button layout-topbar-button" 
-            >
-                {isAuthenticated && user?.picture ? (
-                    <img 
-                        src={user.picture} 
-                        alt={user.name} 
-                        className="w-8 h-8 rounded-full object-cover"
-                        referrerPolicy="no-referrer"
-                    />
-                ) : (
-                    <i className="pi pi-user" />
+            {/* Center navigation */}
+            <div className="layout-topbar-nav">
+                <Link href="/" className="nav-link">
+                    Home
+                </Link>
+                {isAuthenticated && (
+                    <Link href="/course/my-courses" className="nav-link">
+                        My Courses
+                    </Link>
                 )}
-            </button>
-
-            {/* Profile Menu Component */}
-            {/* <ProfileMenu 
-                isOpen={showProfileMenu} 
-                onClose={closeProfileMenu} 
-            /> */}
-
-            {/* Original topbar menu (hidden on mobile) */}
-            <div ref={topbarmenuRef} className={classNames('layout-topbar-menu', { 'layout-topbar-menu-mobile-active': layoutState.profileSidebarVisible })}>
-                <button type="button" className="p-link layout-topbar-button">
-                    <i className="pi pi-calendar"></i>
-                    <span>Calendar</span>
-                </button>
-                
-                {isAuthenticated ? (
-                    <>
-                        <button 
-                            type="button" 
-                            className="p-link layout-topbar-button"
-                        >
-                            {user?.picture ? (
-                                <Link href="/course/my-courses"><img 
-                                    src={user.picture} 
-                                    alt={user.name} 
-                                    className="w-6 h-6 rounded-full object-cover"
-                                    referrerPolicy="no-referrer"
-                                /></Link>
-                            ) : (
-                                <i className="pi pi-user" />
-                            )}
-                            <span>Profile</span>
-                        </button>
-                        
-                        {user?.is_admin && (
-                            <Link href="/admin/courses">
-                                <button type="button" className="p-link layout-topbar-button">
-                                    <i className="pi pi-cog"></i>
-                                    <span>Settings</span>
-                                </button>
-                            </Link>
-                        )}
-                    </>
-                ) : (
-                    <Link href={getLoginUrl()}>
-                        <button type="button" className="p-link layout-topbar-button">
-                            <i className="pi pi-sign-in"></i>
-                            <span>Login</span>
-                        </button>
+                {isAuthenticated && user?.is_admin && (
+                    <Link href="/admin" className="nav-link">
+                        Admin
+                    </Link>
+                )}
+                {isAuthenticated && (
+                    <Link href="/profile" className="nav-link">
+                        Profile
                     </Link>
                 )}
             </div>
+
+            {/* Right side actions */}
+            <div className="layout-topbar-actions">
+                <TokenModal />
+                
+                {/* Profile dropdown */}
+                <div className="profile-dropdown-container">
+                    <button 
+                        ref={profileButtonRef}
+                        type="button" 
+                        className="profile-button"
+                        onClick={handleProfileClick}
+                    >
+                        {isAuthenticated && user?.picture ? (
+                            <img 
+                                src={user.picture} 
+                                alt={user.name} 
+                                className="profile-avatar"
+                                referrerPolicy="no-referrer"
+                            />
+                        ) : (
+                            <div className="profile-avatar-placeholder">
+                                <i className="pi pi-user" />
+                            </div>
+                        )}
+                        <span className="profile-name">
+                            {isAuthenticated ? (user?.name?.split(' ')[0] || 'Profile') : 'Login'}
+                        </span>
+                        <i className={`pi pi-chevron-down ${showProfileMenu ? 'rotate-180' : ''}`} />
+                    </button>
+
+                    <ProfileMenu 
+                        isOpen={showProfileMenu}
+                        onClose={closeProfileMenu}
+                        anchorRef={profileButtonRef}
+                    />
+                </div>
+            </div>
+
+            {/* Mobile menu button */}
+            <button 
+                ref={menubuttonRef}
+                type="button"
+                className="layout-topbar-menu-button"
+                onClick={onMenuToggle}
+            >
+                <i className="pi pi-bars"></i>
+            </button>
         </div>
     );
 });

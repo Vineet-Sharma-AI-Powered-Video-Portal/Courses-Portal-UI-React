@@ -1,3 +1,4 @@
+// app/layout.tsx
 'use client';
 import { LayoutProvider } from '../layout/context/layoutcontext';
 import { PrimeReactProvider } from 'primereact/api';
@@ -6,6 +7,7 @@ import 'primeflex/primeflex.css';
 import 'primeicons/primeicons.css';
 import '../styles/layout/layout.scss';
 import { AuthProvider } from '@/context/AuthContext';
+import { ToastProvider } from '@/component/ToastProvider';
 
 interface RootLayoutProps {
     children: React.ReactNode;
@@ -20,7 +22,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
             <body>
                 <PrimeReactProvider>
                     <AuthProvider>
-                        <LayoutProvider>{children}</LayoutProvider>
+                        <ToastProvider>
+                            <LayoutProvider>{children}</LayoutProvider>
+                        </ToastProvider>
                     </AuthProvider>
                 </PrimeReactProvider>
             </body>
