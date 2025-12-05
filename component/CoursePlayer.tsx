@@ -28,6 +28,10 @@ export default function CoursePlayer({ course, userId, courseId }) {
   const [bookmarksUpdated, setBookmarksUpdated] = useState(0);
   const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
   
+  // Auto-play confirmation state
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [nextVideoData, setNextVideoData] = useState(null);
+  
   // Progress tracking refs
   const lastSaveTimeRef = useRef(0);
   const { token } = useAuth();
@@ -306,6 +310,15 @@ export default function CoursePlayer({ course, userId, courseId }) {
       updateCurrentTranscriptChunk(seconds);
       
       console.log(`Playing from bookmark timestamp: ${timestamp} (${seconds}s)`);
+      
+      // Scroll video player into view
+      const videoPlayer = document.querySelector('.video-player-container');
+      if (videoPlayer) {
+        videoPlayer.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'start' 
+        });
+      }
     } catch (error) {
       console.error('Error seeking to bookmark timestamp:', error);
     }
@@ -315,34 +328,50 @@ export default function CoursePlayer({ course, userId, courseId }) {
     setPlaying(!playing);
   };
 
-  // Auto-play next video when current ends
+  // Handle video end with confirmation for auto-play
   const handleVideoEnd = useCallback(() => {
     saveProgress();
     
     // Check if there's a next video
     if (currentVideoIndex < videos.length - 1) {
       const nextVideo = videos[currentVideoIndex + 1];
-      console.log('Auto-playing next video:', nextVideo.title);
       
-      // Small delay before switching
-      setTimeout(() => {
-        setCurrentVideoIndex(currentVideoIndex + 1);
-        setActive(nextVideo);
-        setCurrentTime(0);
-        lastSaveTimeRef.current = 0;
-        setPlaying(true);
-        setFirstVideoLoaded(false);
-      }, 1000); // 1 second delay
+      // Show confirmation dialog instead of auto-playing
+      setNextVideoData(nextVideo);
+      setShowConfirmDialog(true);
     } else {
       console.log('No more videos to auto-play');
     }
   }, [currentVideoIndex, videos, saveProgress]);
 
+  // Confirm and play next video
+  const confirmNextVideo = () => {
+    if (nextVideoData) {
+      console.log('Auto-playing next video:', nextVideoData.title);
+      
+      setCurrentVideoIndex(currentVideoIndex + 1);
+      setActive(nextVideoData);
+      setCurrentTime(0);
+      lastSaveTimeRef.current = 0;
+      setPlaying(true);
+      setFirstVideoLoaded(false);
+    }
+    setShowConfirmDialog(false);
+    setNextVideoData(null);
+  };
+
+  // Cancel auto-play next video
+  const cancelNextVideo = () => {
+    setShowConfirmDialog(false);
+    setNextVideoData(null);
+    // setPlaying(false); // Stop current video
+  };
+
   // Save progress when video ends
   useEffect(() => {
-    if (duration > 0 && currentTime >= duration * 0.95) {
-      handleVideoEnd();
-    }
+    // if (duration > 0 && currentTime >= duration * 0.95) {
+    //   handleVideoEnd();
+    // }
   }, [currentTime, duration, handleVideoEnd]);
 
   // Save progress on unmount
@@ -403,7 +432,79 @@ export default function CoursePlayer({ course, userId, courseId }) {
   }
 
   return (
-    <div style={{ padding: 16, width: '100%', margin: 0, boxSizing: 'border-box', overflowX: 'hidden' }}>
+    <div className="video-player-container" style={{ padding: 16, width: '100%', margin: 0, boxSizing: 'border-box', overflowX: 'hidden' }}>
+      {/* Auto-play Confirmation Dialog */}
+      {showConfirmDialog && nextVideoData && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 1000,
+        }}>
+          <div style={{
+            backgroundColor: 'white',
+            padding: '24px',
+            borderRadius: '8px',
+            maxWidth: '400px',
+            width: '90%',
+            textAlign: 'center',
+            boxShadow: '0 4px 20px rgba(0,0,0,0.15)',
+          }}>
+            <h3 style={{ marginTop: 0, marginBottom: '16px', color: '#333' }}>
+              Play Next Video?
+            </h3>
+            <p style={{ marginBottom: '20px', color: '#666', fontSize: '14px' }}>
+              Would you like to play "{nextVideoData.title || nextVideoData.videoFilename}"?
+            </p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+              <button
+                onClick={confirmNextVideo}
+                style={{
+                  padding: '8px 16px',
+                  backgroundColor: '#007bff',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                  fontWeight: '500',
+                  transition: 'background-color 0.2s',
+                }}
+                onMouseOver={(e) => e.target.style.backgroundColor = '#0056b3'}
+                onMouseOut={(e) => e.target.style.backgroundColor = '#007bff'}
+              >
+                Yes, Play Next
+              </button>
+              <button
+                onClick={cancelNextVideo}
+                style={{
+                  padding: '8px 16px',
+                  backgroundColor: '#6c757d',
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                  fontWeight: '500',
+                  transition: 'background-color 0.2s',
+                }}
+                onMouseOver={(e) => e.target.style.backgroundColor = '#545b62'}
+                onMouseOut={(e) => e.target.style.backgroundColor = '#6c757d'}
+              >
+                No, Stay Here
+              </button>
+            </div>
+            <p style={{ marginTop: '16px', fontSize: '12px', color: '#999' }}>
+              You can change auto-play settings in preferences.
+            </p>
+          </div>
+        </div>
+      )}
+
       <div style={{ marginBottom: 12, textAlign: 'left', fontWeight: 700, fontSize: 16 }}>
         {active.section} <br /> {active.videoFilename || active.title}
         {duration > 0 && (

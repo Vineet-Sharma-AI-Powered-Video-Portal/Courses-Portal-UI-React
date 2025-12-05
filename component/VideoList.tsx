@@ -5,6 +5,60 @@ import { useAuth } from '@/context/AuthContext';
 import { courseService } from '@/services/courseService';
 import { showToast } from '@/component/ToastProvider';
 
+// Bookmark Event Bus (can be moved to separate file)
+type BookmarkEvent = 'bookmark-added' | 'bookmark-updated' | 'bookmark-deleted';
+type BookmarkEventHandler = (event: BookmarkEvent, data?: any) => void;
+
+class BookmarkEventBus {
+  private listeners: Map<BookmarkEvent, Set<BookmarkEventHandler>> = new Map();
+
+  subscribe(event: BookmarkEvent, handler: BookmarkEventHandler) {
+    if (!this.listeners.has(event)) {
+      this.listeners.set(event, new Set());
+    }
+    this.listeners.get(event)!.add(handler);
+    
+    return () => {
+      const handlers = this.listeners.get(event);
+      if (handlers) {
+        handlers.delete(handler);
+        if (handlers.size === 0) {
+          this.listeners.delete(event);
+        }
+      }
+    };
+  }
+
+  emit(event: BookmarkEvent, data?: any) {
+    const handlers = this.listeners.get(event);
+    if (handlers) {
+      handlers.forEach(handler => {
+        try {
+          handler(event, data);
+        } catch (error) {
+          console.error(`Error in event handler for ${event}:`, error);
+        }
+      });
+    }
+  }
+
+  unsubscribe(event: BookmarkEvent, handler: BookmarkEventHandler) {
+    const handlers = this.listeners.get(event);
+    if (handlers) {
+      handlers.delete(handler);
+      if (handlers.size === 0) {
+        this.listeners.delete(event);
+      }
+    }
+  }
+
+  clear() {
+    this.listeners.clear();
+  }
+}
+
+export const bookmarkEventBus = new BookmarkEventBus();
+
 export default function VideoList({ 
   index, 
   handleVideoClick, 
@@ -85,6 +139,9 @@ export default function VideoList({
         return;
       }
 
+      let bookmarkEventData = null;
+      let eventType: 'bookmark-added' | 'bookmark-updated' = 'bookmark-added';
+
       if (existing) {
         // UPDATE EXISTING BOOKMARK - Can't delete, only update
         const updatedTags = [
@@ -95,7 +152,7 @@ export default function VideoList({
           }
         ];
         
-        await fetchWithAuth(`http://192.168.1.8:8000/api/v1/bookmarks/${existing._id}`, {
+        const response = await fetchWithAuth(`http://192.168.1.8:8000/api/v1/bookmarks/${existing._id}`, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
@@ -107,6 +164,10 @@ export default function VideoList({
             userId
           })
         });
+
+        const updatedBookmark = await response.json();
+        bookmarkEventData = updatedBookmark;
+        eventType = 'bookmark-updated';
 
         setBookmarks(prev =>
           prev.map(b =>
@@ -146,9 +207,17 @@ export default function VideoList({
           body: JSON.stringify(payload),
         });
         const newBookmark = await res.json();
+        bookmarkEventData = newBookmark;
+        eventType = 'bookmark-added';
+        
         setBookmarks((prev) => [...prev, newBookmark]);
         
         showToast('success', 'Bookmark Created', `New bookmark saved for "${video.title}"`);
+      }
+      
+      // EMIT BOOKMARK EVENT
+      if (bookmarkEventData) {
+        bookmarkEventBus.emit(eventType, bookmarkEventData);
       }
       
       // Show toast message about bookmark management

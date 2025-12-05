@@ -2,14 +2,12 @@ import { useEffect, useState, useRef, useMemo } from 'react';
 import { SectionBookmark } from '@/types/course';
 import { courseService } from '@/services/courseService';
 import { useAuth } from '@/context/AuthContext';
-
-// interface CourseBookmarksProps {
-//   courseId: string;
-// }
+import { bookmarkEventBus } from '@/component/VideoList';
 
 interface CourseBookmarksProps {
   courseId: string;
-  onPlayFromBookmark?: (timestamp: string) => void; // Add this prop
+  onPlayFromBookmark?: (timestamp: string) => void;
+  bookmarksUpdated?: number;
 }
 
 interface BookmarkTag {
@@ -110,8 +108,7 @@ const InlineEditField = ({ value, onSave, onCancel, placeholder = '', multiline 
   );
 };
 
-//export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
-export default function CourseBookmarks({ courseId, onPlayFromBookmark }: CourseBookmarksProps) {
+export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmarksUpdated = 0 }: CourseBookmarksProps) {
   const [bookmarks, setBookmarks] = useState<SectionBookmark[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -121,6 +118,8 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark }: Course
     field: 'position',
     direction: 'asc'
   });
+  const [activeBookmarkId, setActiveBookmarkId] = useState<string | null>(null);
+  const [expandedTags, setExpandedTags] = useState<Set<string>>(new Set());
 
   const { token, isAuthenticated, user, setToken, setUser } = useAuth();
   const userId = user?._id;
@@ -147,7 +146,39 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark }: Course
     };
 
     loadBookmarks();
-  }, [courseId, userId]);
+  }, [courseId, userId, bookmarksUpdated]);
+
+  // Subscribe to bookmark events
+  useEffect(() => {
+    const unsubscribeAdded = bookmarkEventBus.subscribe('bookmark-added', (event, data) => {
+      console.log('Bookmark added event received:', data);
+      // Refresh bookmarks
+      loadBookmarks();
+    });
+
+    const unsubscribeUpdated = bookmarkEventBus.subscribe('bookmark-updated', (event, data) => {
+      console.log('Bookmark updated event received:', data);
+      // Refresh bookmarks
+      loadBookmarks();
+    });
+
+    return () => {
+      unsubscribeAdded();
+      unsubscribeUpdated();
+    };
+  }, []);
+
+  const loadBookmarks = async () => {
+    if (!courseId) return;
+
+    try {
+      const bookmarksData = await courseService.getCourseBookmarks(courseId, userId);
+      setBookmarks(bookmarksData);
+    } catch (err) {
+      console.error('Error loading bookmarks:', err);
+      setError('Failed to load bookmarks.');
+    }
+  };
 
   // Use useMemo to sort bookmarks efficiently
   const sortedBookmarks = useMemo(() => {
@@ -239,13 +270,14 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark }: Course
     try {
       await courseService.deleteBookmark(bookmarkId);
       setBookmarks(prev => prev.filter(bookmark => bookmark._id !== bookmarkId));
+      // Emit delete event
+      bookmarkEventBus.emit('bookmark-deleted', { bookmarkId });
     } catch (err) {
       console.error('Error deleting bookmark:', err);
       setError('Failed to delete bookmark.');
     }
   };
 
-  // Add tag delete function
   const handleDeleteTag = async (bookmarkId: string, tagIndex: number) => {
     if (!confirm('Are you sure you want to remove this tag?')) {
       return;
@@ -268,13 +300,65 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark }: Course
           b._id === bookmarkId ? updatedBookmark : b
         )
       );
+      // Emit update event
+      bookmarkEventBus.emit('bookmark-updated', updatedBookmark);
     } catch (err) {
       console.error('Error deleting tag:', err);
       setError('Failed to delete tag.');
     }
   };
 
-  // Add export function
+  const handlePlayFromTag = (position: string) => {
+    // Extract timestamp from the position string (e.g., "00:41" from "[00:41] - text")
+    const timestamp = position.match(/\[(.*?)\]/)?.[1] || position;
+
+    // Mark as active for visual feedback
+    setActiveBookmarkId(position);
+
+    if (onPlayFromBookmark) {
+      // Call parent function to handle playback
+      onPlayFromBookmark(timestamp);
+      
+      // Scroll video player into view
+      setTimeout(() => {
+        const videoPlayer = document.querySelector('.video-player-container');
+        if (videoPlayer) {
+          videoPlayer.scrollIntoView({ 
+            behavior: 'smooth', 
+            block: 'start' 
+          });
+        }
+      }, 300);
+    } else {
+      // Show a toast or message to user
+      const event = new CustomEvent('show-toast', {
+        detail: {
+          severity: 'info',
+          summary: 'Play Bookmark',
+          detail: `Would play from timestamp ${timestamp}. Connect to video player to enable this feature.`
+        }
+      });
+      window.dispatchEvent(event);
+    }
+
+    // Clear active state after 2 seconds
+    setTimeout(() => {
+      setActiveBookmarkId(null);
+    }, 2000);
+  };
+
+  const toggleTagSection = (bookmarkId: string) => {
+    setExpandedTags(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(bookmarkId)) {
+        newSet.delete(bookmarkId);
+      } else {
+        newSet.add(bookmarkId);
+      }
+      return newSet;
+    });
+  };
+
   const handleExportBookmarks = () => {
     const exportData = {
       exportedAt: new Date().toISOString(),
@@ -417,7 +501,11 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark }: Course
             onToggleActive={handleToggleActive}
             onDelete={handleDelete}
             onDeleteTag={handleDeleteTag}
+            onPlayFromTag={handlePlayFromTag}
             formatDate={formatDate}
+            activeBookmarkId={activeBookmarkId}
+            expandedTags={expandedTags}
+            onToggleTagSection={toggleTagSection}
           />
         ))}
       </div>
@@ -435,7 +523,11 @@ interface BookmarkCardProps {
   onToggleActive: (bookmarkId: string, currentActive: boolean) => void;
   onDelete: (bookmarkId: string) => void;
   onDeleteTag: (bookmarkId: string, tagIndex: number) => void;
+  onPlayFromTag: (position: string) => void;
   formatDate: (date: string | { $date: string }) => string;
+  activeBookmarkId: string | null;
+  expandedTags: Set<string>;
+  onToggleTagSection: (bookmarkId: string) => void;
 }
 
 const BookmarkCard = ({
@@ -448,39 +540,14 @@ const BookmarkCard = ({
   onToggleActive,
   onDelete,
   onDeleteTag,
-  formatDate
+  onPlayFromTag,
+  formatDate,
+  activeBookmarkId,
+  expandedTags,
+  onToggleTagSection
 }: BookmarkCardProps) => {
-
-  // // Update the BookmarkCard component's handlePlayFromTag function
-  // const handlePlayFromTag = (position: string) => {
-  //   // Extract timestamp from the position string (e.g., "00:41" from "[00:41] - text")
-  //   const timestamp = position.match(/\[(.*?)\]/)?.[1] || position;
-
-  //   if (onPlayFromBookmark) {
-  //     // Call parent function to handle playback
-  //     onPlayFromBookmark(timestamp);
-  //   } else {
-  //     console.log('Play from bookmark timestamp:', timestamp);
-  //     // You can add navigation logic here if no parent callback
-  //   }
-  // };
-
-  // Update the BookmarkCard component's handlePlayFromTag function:
-
-  const handlePlayFromTag = (position: string) => {
-    // Extract timestamp from the position string (e.g., "00:41" from "[00:41] - text")
-    const timestamp = position.match(/\[(.*?)\]/)?.[1] || position;
-
-    // Check if callback exists
-    if (onPlayFromBookmark) {
-      // Call parent function to handle playback
-      onPlayFromBookmark(timestamp);
-    } else {
-      console.log('Play from bookmark requested (no callback):', timestamp);
-      // Show a toast or message to user
-      showToast('info', 'Play Bookmark', `Would play from timestamp ${timestamp}. Connect to video player to enable this feature.`);
-    }
-  };
+  const isTagsExpanded = expandedTags.has(bookmark._id);
+  const tagsCount = bookmark.tags?.length || 0;
 
   return (
     <div className={`border-round border-1 surface-border p-4 transition-all transition-duration-200 ${bookmark.isActive ? 'bg-white' : 'bg-gray-50 opacity-60'
@@ -590,65 +657,73 @@ const BookmarkCard = ({
         )}
       </div>
 
-      {/* Tags Section as List (like Notes) - UPDATED FORMAT */}
-      {bookmark.tags && bookmark.tags.length > 0 && (
+      {/* Tags Section - Expand/Collapse with Count */}
+      {tagsCount > 0 && (
         <div className="mt-3">
-          <div className="text-sm text-color-secondary mb-2">Tags</div>
-          <div className="flex flex-column gap-2 ml-3"> {/* Left indent */}
-            {bookmark.tags.map((tag, index) => (
-              <div
-                key={index}
-                className="flex align-items-start gap-2 p-2 border-round hover:surface-100 transition-all transition-duration-150"
-              >
-                {/* Play Icon (small round) */}
-                <button
-                  onClick={() => handlePlayFromTag(tag.position)}
-                  className="p-button p-component p-button-rounded p-button-text p-button-plain p-button-sm text-primary-600 hover:text-primary-800 flex-shrink-0 mt-1"
-                  title={`Play from ${tag.position}`}
-                >
-                  <i className="pi pi-play text-xs"></i>
-                </button>
-
-                <div className="flex-1 min-w-0">
-                  {/* NEW FORMAT: [00:41] - text */}
-                  <div className="text-sm text-900 whitespace-pre-wrap">
-                    <span className="font-medium text-primary-700">[{tag.position}]</span>
-                    {tag.text ? ` - ${tag.text}` : ''}
-                  </div>
-
-                  {/* OLD FORMAT - KEPT AS COMMENT FOR ROLLBACK
-                  <div className="flex align-items-center gap-2 mb-1">
-                    <span className="text-xs font-medium text-primary-700 bg-primary-100 px-2 py-1 border-round">
-                      {tag.position}
-                    </span>
-                  </div>
-                  <div className="text-sm text-900 whitespace-pre-wrap">
-                    {tag.text}
-                  </div>
-                  */}
-                </div>
-
-                {/* Delete Icon */}
-                <button
-                  onClick={() => onDeleteTag(bookmark._id, index)}
-                  className="p-button p-component p-button-text p-button-plain p-button-sm text-red-500 hover:text-red-700 flex-shrink-0 mt-1"
-                  title="Remove tag"
-                >
-                  <i className="pi pi-times text-xs"></i>
-                </button>
-              </div>
-            ))}
+          <div 
+            className="flex align-items-center justify-content-between mb-2 cursor-pointer hover:surface-100 p-2 border-round transition-colors"
+            onClick={() => onToggleTagSection(bookmark._id)}
+          >
+            <div className="text-sm text-color-secondary flex align-items-center gap-2">
+              <i className={`pi pi-chevron-${isTagsExpanded ? 'down' : 'right'} text-xs`}></i>
+              <span>Tags ({tagsCount})</span>
+            </div>
+            <div className="text-xs text-color-secondary">
+              {isTagsExpanded ? 'Click to collapse' : 'Click to expand'}
+            </div>
           </div>
+          
+          {isTagsExpanded && (
+            <div className="flex flex-column gap-2 ml-4">
+              {bookmark.tags.map((tag, index) => {
+                const isActive = activeBookmarkId === tag.position;
+                return (
+                  <div
+                    key={index}
+                    className={`flex align-items-start gap-3 p-2 border-round transition-all transition-duration-150 ${isActive
+                        ? 'bg-primary-100 border-1 border-primary-300 shadow-sm'
+                        : 'hover:surface-100'
+                      }`}
+                  >
+                    {/* Play Icon - Round and top-aligned */}
+                    <div className="flex-shrink-0 mt-1">
+                      <button
+                        onClick={() => onPlayFromTag(tag.position)}
+                        className={`p-button p-component p-button-rounded p-button-text p-button-plain w-8 h-8 flex align-items-center justify-content-center ${isActive
+                            ? 'text-primary-800 bg-primary-200 animate-pulse'
+                            : 'text-primary-600 hover:text-primary-800 hover:bg-primary-100'
+                          }`}
+                        title={`Play from ${tag.position}`}
+                        style={{ padding: 0 }}
+                      >
+                        <i className={`pi ${isActive ? 'pi-spin pi-spinner' : 'pi-play'} text-sm`}></i>
+                      </button>
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      {/* NEW FORMAT: [00:41] - text */}
+                      <div className={`text-sm whitespace-pre-wrap ${isActive ? 'text-primary-800 font-medium' : 'text-900'
+                        }`}>
+                        <span className="font-medium text-primary-700">[{tag.position}]</span>
+                        {tag.text ? ` - ${tag.text}` : ''}
+                      </div>
+                    </div>
+
+                    {/* Delete Icon */}
+                    <button
+                      onClick={() => onDeleteTag(bookmark._id, index)}
+                      className="p-button p-component p-button-text p-button-plain p-button-sm text-red-500 hover:text-red-700 flex-shrink-0 mt-1"
+                      title="Remove tag"
+                    >
+                      <i className="pi pi-times text-xs"></i>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>
   );
 };
-
-// Helper function to show toast
-function showToast(severity: 'success' | 'info' | 'warn' | 'error', summary: string, detail: string) {
-  const event = new CustomEvent('show-toast', {
-    detail: { severity, summary, detail }
-  });
-  window.dispatchEvent(event);
-}

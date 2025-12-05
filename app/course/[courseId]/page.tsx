@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Course } from '@/types/course';
 import { courseService } from '@/services/courseService';
@@ -29,6 +29,9 @@ export default function CourseDetailPage() {
   const [showFullDescription, setShowFullDescription] = useState(false);
   const { token, isAuthenticated, user, setToken, setUser } = useAuth();
   const userId = user?._id;
+  
+  // State to track bookmark updates
+  const [bookmarksUpdated, setBookmarksUpdated] = useState(0);
 
   //const courseImgBaseURL = `http://192.168.1.8:4000/api/video`; // Pick from .env'
   const courseImgBaseURL = process.env.NEXT_PUBLIC_CONTENT_URL || `http://192.168.1.8:4000/api/video`;
@@ -92,6 +95,39 @@ export default function CourseDetailPage() {
     const plainText = htmlToPlainBulletText(course.courseDescription);
     return shouldShowReadMore(plainText, 5);
   };
+
+  // Handle play from bookmark
+  const handlePlayFromBookmark = useCallback((timestamp: string) => {
+    // This function will be passed to CourseBookmarks and then to CoursePlayer
+    // For now, we'll just log and show a toast
+    console.log('Play from bookmark requested:', timestamp);
+    
+    // Show toast notification
+    const event = new CustomEvent('show-toast', {
+      detail: {
+        severity: 'info',
+        summary: 'Bookmark Playback',
+        detail: `Playing from timestamp: ${timestamp}`
+      }
+    });
+    window.dispatchEvent(event);
+    
+    // Scroll to video player
+    const videoPlayer = document.querySelector('.video-player-container');
+    if (videoPlayer) {
+      videoPlayer.scrollIntoView({ 
+        behavior: 'smooth', 
+        block: 'start' 
+      });
+    }
+  }, []);
+
+  // Handle bookmark updates from VideoList
+  const handleBookmarkUpdate = useCallback(() => {
+    // Increment counter to trigger CourseBookmarks refresh
+    setBookmarksUpdated(prev => prev + 1);
+    console.log('Bookmark update triggered from VideoList');
+  }, []);
 
   if (loading) {
     return (
@@ -230,7 +266,13 @@ export default function CourseDetailPage() {
       </div>
 
       <div className="col-12">
-        <CoursePlayer course={course} courseId={course._id} userId={userId} />
+        <CoursePlayer 
+          course={course} 
+          courseId={course._id} 
+          userId={userId} 
+          onBookmarkUpdate={handleBookmarkUpdate} // Pass callback
+          onPlayFromBookmark={handlePlayFromBookmark} // Pass callback
+        />
       </div>
 
       {/* Tab Navigation */}
@@ -282,17 +324,6 @@ export default function CourseDetailPage() {
           </div>
         )}
 
-        {/* {activeTab === 'bookmarks' && (
-          <div className="card">
-            <div className="border-bottom-1 surface-border pb-4 mb-4">
-              <h3 className="text-xl font-semibold mb-2">Course Bookmarks</h3>
-              <p className="text-color-secondary m-0">
-                Your saved bookmarks and notes for this course
-              </p>
-            </div>
-            <CourseBookmarks courseId={courseId} />
-          </div>
-        )} */}
         {activeTab === 'bookmarks' && (
           <div className="card">
             <div className="border-bottom-1 surface-border pb-4 mb-4">
@@ -303,11 +334,8 @@ export default function CourseDetailPage() {
             </div>
             <CourseBookmarks
               courseId={courseId}
-              onPlayFromBookmark={(timestamp) => {
-                // This would need to be connected to CoursePlayer
-                // You'll need to lift state up or use context
-                console.log('Play from bookmark requested:', timestamp);
-              }}
+              onPlayFromBookmark={handlePlayFromBookmark}
+              bookmarksUpdated={bookmarksUpdated} // Pass update trigger
             />
           </div>
         )}
