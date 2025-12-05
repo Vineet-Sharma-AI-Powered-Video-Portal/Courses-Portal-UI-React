@@ -1,5 +1,5 @@
 'use client';
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { fetchWithAuth } from '@/utils/fetchWithAuth';
 import { useAuth } from '@/context/AuthContext';
 import { courseService } from '@/services/courseService';
@@ -29,12 +29,10 @@ export default function VideoList({
   }, [activeVideoId]);
 
   useEffect(() => {
-    // If videos are passed as prop, use them
     if (videos && videos.length > 0) {
       setItems(videos);
       setLoading(false);
     } else {
-      // Otherwise fetch them
       const fetchVideos = async () => {
         setLoading(true);
         try {
@@ -55,50 +53,105 @@ export default function VideoList({
     }
   }, [courseId, token, videos]);
 
-  useEffect(() => {
-    const loadBookmarks = async () => {
-      if (!courseId || !userId) {
-        setBookmarks([]);
-        return;
-      }
+  // Load bookmarks - wrapped in useCallback to prevent infinite re-renders
+  const loadBookmarks = useCallback(async () => {
+    if (!courseId || !userId) {
+      setBookmarks([]);
+      return;
+    }
 
-      try {
-        const existingBookmarks = await courseService.getSectionBookmarks(courseId, userId);
-        setBookmarks(existingBookmarks || []);
-      } catch (err) {
-        console.error('Failed to load bookmarks', err);
+    try {
+      const existingBookmarks = await courseService.getSectionBookmarks(courseId, userId);
+      setBookmarks(existingBookmarks || []);
+      console.log('Bookmarks loaded:', existingBookmarks?.length || 0);
+    } catch (err) {
+      console.error('Failed to load bookmarks', err);
+    }
+  }, [courseId, userId, token]);
+
+  // Initial load of bookmarks
+  useEffect(() => {
+    loadBookmarks();
+  }, [loadBookmarks]);
+
+  // Listen for bookmark state changes
+  useEffect(() => {
+    console.log('VideoList: Setting up bookmark event listeners for course:', courseId);
+    
+    // Handle bookmark deletion
+    const handleBookmarkDeleted = (event, data) => {
+      console.log('VideoList: Received bookmark-deleted event:', data);
+      
+      if (data.courseId === courseId) {
+        // Refresh bookmarks to get updated state
+        loadBookmarks();
       }
     };
 
-    loadBookmarks();
-  }, [courseId, userId, token]);
+    // Handle bookmark state changes (active/inactive)
+    const handleBookmarkStateChanged = (event, data) => {
+      console.log('VideoList: Received bookmark-state-changed event:', data);
+      
+      if (data.courseId === courseId) {
+        // Refresh bookmarks to get updated state
+        loadBookmarks();
+      }
+    };
 
-  // NEW: Listen for set-active-video events
-  useEffect(() => {
-    const handleSetActiveVideo = (event, data) => {
+    // Handle bookmark updates
+    const handleBookmarkUpdated = (event, data) => {
+      console.log('VideoList: Received bookmark-updated event:', data);
+      
+      if (data.courseId === courseId) {
+        // Refresh bookmarks to get updated state
+        loadBookmarks();
+      }
+    };
+
+    // Handle bookmark additions
+    const handleBookmarkAdded = (event, data) => {
+      console.log('VideoList: Received bookmark-added event:', data);
+      
+      if (data.courseId === courseId) {
+        // Refresh bookmarks to get updated state
+        loadBookmarks();
+      }
+    };
+
+    // Subscribe to all bookmark events
+    const unsubscribeDeleted = bookmarkEventBus.subscribe('bookmark-deleted', handleBookmarkDeleted);
+    const unsubscribeStateChanged = bookmarkEventBus.subscribe('bookmark-state-changed', handleBookmarkStateChanged);
+    const unsubscribeUpdated = bookmarkEventBus.subscribe('bookmark-updated', handleBookmarkUpdated);
+    const unsubscribeAdded = bookmarkEventBus.subscribe('bookmark-added', handleBookmarkAdded);
+    const unsubscribeSetActive = bookmarkEventBus.subscribe('set-active-video', (event, data) => {
       console.log('VideoList: Received set-active-video event:', data);
       
       if (data.courseId === courseId && data.contentId) {
-        // Update the active video state
         setActiveVideo(data.contentId);
         
-        // Find and highlight the video in the list
         const videoElement = document.querySelector(`[data-video-id="${data.contentId}"]`);
         if (videoElement) {
           videoElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
       }
-    };
-    
-    const unsubscribe = bookmarkEventBus.subscribe('set-active-video', handleSetActiveVideo);
-    
-    return () => {
-      unsubscribe();
-    };
-  }, [courseId]);
+    });
 
-  const isBookmarked = (contentId) =>
-    bookmarks.some((b) => b.contentId === contentId && b.isActive);
+    return () => {
+      unsubscribeDeleted();
+      unsubscribeStateChanged();
+      unsubscribeUpdated();
+      unsubscribeAdded();
+      unsubscribeSetActive();
+    };
+  }, [courseId, loadBookmarks]);
+
+  const isBookmarked = (contentId) => {
+    // Check if any active bookmark exists for this content
+    return bookmarks.some((b) => 
+      b.contentId === contentId && 
+      b.isActive === true
+    );
+  };
 
   const toggleBookmark = async (video) => {
     if (!userId) {
@@ -150,6 +203,7 @@ export default function VideoList({
         bookmarkEventData = updatedBookmark;
         eventType = 'bookmark-updated';
 
+        // Update local state immediately
         setBookmarks(prev =>
           prev.map(b =>
             b._id.toString() === existing._id.toString()
@@ -190,6 +244,7 @@ export default function VideoList({
         bookmarkEventData = newBookmark;
         eventType = 'bookmark-added';
         
+        // Update local state immediately
         setBookmarks((prev) => [...prev, newBookmark]);
         
         showToast('success', 'Bookmark Created', `New bookmark saved for "${video.title}"`);
@@ -248,7 +303,7 @@ export default function VideoList({
             return (
               <div
                 key={video._id}
-                data-video-id={video._id} // Add data attribute for easy selection
+                data-video-id={video._id}
                 style={{
                   padding: '8px 10px',
                   marginBottom: 8,
@@ -275,12 +330,14 @@ export default function VideoList({
                     color: bookmarked ? '#ffb400' : '#aaa',
                     cursor: 'pointer',
                     marginLeft: 10,
+                    transition: 'color 0.3s ease',
                   }}
                   onClick={(e) => {
                     e.stopPropagation();
                     toggleBookmark(video);
                   }}
-                  aria-label="Toggle bookmark"
+                  aria-label={bookmarked ? "Remove bookmark" : "Add bookmark"}
+                  title={bookmarked ? "Bookmarked - Click to update" : "Click to bookmark"}
                 />
               </div>
             );

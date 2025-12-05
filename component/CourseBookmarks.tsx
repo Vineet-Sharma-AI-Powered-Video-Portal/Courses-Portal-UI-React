@@ -155,7 +155,7 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
   // Subscribe to bookmark events
   useEffect(() => {
     console.log('CourseBookmarks: Setting up event listeners for course:', courseId);
-    
+
     const unsubscribeAdded = bookmarkEventBus.subscribe('bookmark-added', (event, data) => {
       console.log('Bookmark added event received:', data);
       if (data.courseId === courseId) {
@@ -256,6 +256,28 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     setEditField(null);
   };
 
+  // const handleToggleActive = async (bookmarkId: string, currentActive: boolean) => {
+  //   try {
+  //     const updatedBookmark = await courseService.toggleBookmarkActive(bookmarkId, !currentActive, userId);
+
+  //     setBookmarks(prev =>
+  //       prev.map(bookmark =>
+  //         bookmark._id === bookmarkId ? updatedBookmark : bookmark
+  //       )
+  //     );
+
+  //     bookmarkEventBus.emit('bookmark-updated', {
+  //       courseId,
+  //       bookmarkId,
+  //       bookmark: updatedBookmark,
+  //       action: 'toggled-active'
+  //     });
+  //   } catch (err) {
+  //     console.error('Error toggling bookmark:', err);
+  //     setError('Failed to update bookmark status.');
+  //   }
+  // };
+
   const handleToggleActive = async (bookmarkId: string, currentActive: boolean) => {
     try {
       const updatedBookmark = await courseService.toggleBookmarkActive(bookmarkId, !currentActive, userId);
@@ -266,10 +288,13 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
         )
       );
 
-      bookmarkEventBus.emit('bookmark-updated', {
+      // Emit update event with contentId for VideoList
+      bookmarkEventBus.emit('bookmark-state-changed', {
         courseId,
         bookmarkId,
-        bookmark: updatedBookmark,
+        contentId: updatedBookmark.contentId,
+        sectionId: updatedBookmark.sectionId,
+        isActive: updatedBookmark.isActive,
         action: 'toggled-active'
       });
     } catch (err) {
@@ -278,18 +303,43 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     }
   };
 
+  // const handleDelete = async (bookmarkId: string) => {
+  //   if (!confirm('Are you sure you want to delete this bookmark?')) {
+  //     return;
+  //   }
+
+  //   try {
+  //     await courseService.deleteBookmark(bookmarkId);
+  //     setBookmarks(prev => prev.filter(bookmark => bookmark._id !== bookmarkId));
+
+  //     bookmarkEventBus.emit('bookmark-deleted', {
+  //       courseId,
+  //       bookmarkId,
+  //       action: 'deleted'
+  //     });
+  //   } catch (err) {
+  //     console.error('Error deleting bookmark:', err);
+  //     setError('Failed to delete bookmark.');
+  //   }
+  // };
   const handleDelete = async (bookmarkId: string) => {
     if (!confirm('Are you sure you want to delete this bookmark?')) {
       return;
     }
 
     try {
+      // Get bookmark details before deleting
+      const bookmarkToDelete = bookmarks.find(b => b._id === bookmarkId);
+
       await courseService.deleteBookmark(bookmarkId);
       setBookmarks(prev => prev.filter(bookmark => bookmark._id !== bookmarkId));
-      
+
+      // Emit delete event with contentId for VideoList to update
       bookmarkEventBus.emit('bookmark-deleted', {
         courseId,
         bookmarkId,
+        contentId: bookmarkToDelete?.contentId,
+        sectionId: bookmarkToDelete?.sectionId,
         action: 'deleted'
       });
     } catch (err) {
@@ -297,6 +347,41 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
       setError('Failed to delete bookmark.');
     }
   };
+
+  // const handleDeleteTag = async (bookmarkId: string, tagIndex: number) => {
+  //   if (!confirm('Are you sure you want to remove this tag?')) {
+  //     return;
+  //   }
+
+  //   try {
+  //     const bookmark = bookmarks.find(b => b._id === bookmarkId);
+  //     if (!bookmark) return;
+
+  //     const updatedTags = [...(bookmark.tags || [])];
+  //     updatedTags.splice(tagIndex, 1);
+
+  //     const updatedBookmark = await courseService.updateBookmark(bookmarkId, {
+  //       tags: updatedTags,
+  //       userId
+  //     });
+
+  //     setBookmarks(prev =>
+  //       prev.map(b =>
+  //         b._id === bookmarkId ? updatedBookmark : b
+  //       )
+  //     );
+
+  //     bookmarkEventBus.emit('bookmark-updated', {
+  //       courseId,
+  //       bookmarkId,
+  //       bookmark: updatedBookmark,
+  //       action: 'tag-removed'
+  //     });
+  //   } catch (err) {
+  //     console.error('Error deleting tag:', err);
+  //     setError('Failed to delete tag.');
+  //   }
+  // };
 
   const handleDeleteTag = async (bookmarkId: string, tagIndex: number) => {
     if (!confirm('Are you sure you want to remove this tag?')) {
@@ -320,10 +405,13 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
           b._id === bookmarkId ? updatedBookmark : b
         )
       );
-      
+
+      // Emit update event
       bookmarkEventBus.emit('bookmark-updated', {
         courseId,
         bookmarkId,
+        contentId: updatedBookmark.contentId,
+        sectionId: updatedBookmark.sectionId,
         bookmark: updatedBookmark,
         action: 'tag-removed'
       });
@@ -332,7 +420,7 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
       setError('Failed to delete tag.');
     }
   };
-
+  
   const handlePlayFromTag = (bookmark: SectionBookmark, tag: BookmarkTag) => {
     // Extract timestamp from the position string (e.g., "00:41" from "[00:41] - text")
     const timestamp = tag.position.match(/\[(.*?)\]/)?.[1] || tag.position;
@@ -384,9 +472,9 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     setTimeout(() => {
       const videoPlayer = document.querySelector('.video-player-container');
       if (videoPlayer) {
-        videoPlayer.scrollIntoView({ 
-          behavior: 'smooth', 
-          block: 'start' 
+        videoPlayer.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start'
         });
       }
     }, 300);
@@ -513,8 +601,8 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
                 }`}
             >
               <i className={`pi ${sortOption.field === 'position'
-                  ? sortOption.direction === 'asc' ? 'pi-sort-amount-up' : 'pi-sort-amount-down'
-                  : 'pi-sort-alt'
+                ? sortOption.direction === 'asc' ? 'pi-sort-amount-up' : 'pi-sort-amount-down'
+                : 'pi-sort-alt'
                 }`}></i>
               <span>Position</span>
             </button>
@@ -525,8 +613,8 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
                 }`}
             >
               <i className={`pi ${sortOption.field === 'updatedAt'
-                  ? sortOption.direction === 'asc' ? 'pi-sort-amount-up' : 'pi-sort-amount-down'
-                  : 'pi-sort-alt'
+                ? sortOption.direction === 'asc' ? 'pi-sort-amount-up' : 'pi-sort-amount-down'
+                : 'pi-sort-alt'
                 }`}></i>
               <span>Date</span>
             </button>
@@ -697,7 +785,7 @@ const BookmarkCard = ({
 
       {tagsCount > 0 && (
         <div className="mt-3">
-          <div 
+          <div
             className="flex align-items-center justify-content-between mb-2 cursor-pointer hover:surface-100 p-2 border-round transition-colors"
             onClick={() => onToggleTagSection(bookmark._id)}
           >
@@ -709,7 +797,7 @@ const BookmarkCard = ({
               {isTagsExpanded ? 'Click to collapse' : 'Click to expand'}
             </div>
           </div>
-          
+
           {isTagsExpanded && (
             <div className="flex flex-column gap-2 ml-4">
               {bookmark.tags.map((tag, index) => {
@@ -718,16 +806,16 @@ const BookmarkCard = ({
                   <div
                     key={index}
                     className={`flex align-items-start gap-3 p-2 border-round transition-all transition-duration-150 ${isActive
-                        ? 'bg-primary-100 border-1 border-primary-300 shadow-sm'
-                        : 'hover:surface-100'
+                      ? 'bg-primary-100 border-1 border-primary-300 shadow-sm'
+                      : 'hover:surface-100'
                       }`}
                   >
                     <div className="flex-shrink-0 mt-1">
                       <button
                         onClick={() => onPlayFromTag(tag)}
                         className={`p-button p-component p-button-rounded p-button-text p-button-plain w-8 h-8 flex align-items-center justify-content-center ${isActive
-                            ? 'text-primary-800 bg-primary-200 animate-pulse'
-                            : 'text-primary-600 hover:text-primary-800 hover:bg-primary-100'
+                          ? 'text-primary-800 bg-primary-200 animate-pulse'
+                          : 'text-primary-600 hover:text-primary-800 hover:bg-primary-100'
                           }`}
                         title={`Play from ${tag.position}`}
                         style={{ padding: 0 }}
