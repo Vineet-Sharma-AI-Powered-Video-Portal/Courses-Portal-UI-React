@@ -270,8 +270,8 @@ export default function CourseDetailPage() {
           course={course} 
           courseId={course._id} 
           userId={userId} 
-          onBookmarkUpdate={handleBookmarkUpdate} // Pass callback
-          onPlayFromBookmark={handlePlayFromBookmark} // Pass callback
+          // onBookmarkUpdate={handleBookmarkUpdate} // Pass callback
+          // onPlayFromBookmark={handlePlayFromBookmark} // Pass callback
         />
       </div>
 
@@ -334,8 +334,8 @@ export default function CourseDetailPage() {
             </div>
             <CourseBookmarks
               courseId={courseId}
-              onPlayFromBookmark={handlePlayFromBookmark}
-              bookmarksUpdated={bookmarksUpdated} // Pass update trigger
+              //onPlayFromBookmark={handlePlayFromBookmark}
+              //bookmarksUpdated={bookmarksUpdated} // Pass update trigger
             />
           </div>
         )}

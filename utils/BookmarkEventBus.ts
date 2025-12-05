@@ -1,56 +1,56 @@
 // utils/BookmarkEventBus.ts
-type BookmarkEvent = 'bookmark-added' | 'bookmark-updated' | 'bookmark-deleted' | 'bookmark-play';
-
-type BookmarkEventHandler = (event: BookmarkEvent, data?: any) => void;
+type EventCallback = (event: string, data: any) => void;
 
 class BookmarkEventBus {
-  private listeners: Map<BookmarkEvent, Set<BookmarkEventHandler>> = new Map();
+  private subscribers: Map<string, EventCallback[]> = new Map();
 
-  subscribe(event: BookmarkEvent, handler: BookmarkEventHandler) {
-    if (!this.listeners.has(event)) {
-      this.listeners.set(event, new Set());
-    }
-    this.listeners.get(event)!.add(handler);
-    
-    // Return unsubscribe function
-    return () => {
-      const handlers = this.listeners.get(event);
-      if (handlers) {
-        handlers.delete(handler);
-        if (handlers.size === 0) {
-          this.listeners.delete(event);
-        }
+  emit(event: string, data: any) {
+    console.log(`[BookmarkEventBus] Emitting event: ${event}`, data);
+    const callbacks = this.subscribers.get(event) || [];
+    callbacks.forEach(callback => {
+      try {
+        callback(event, data);
+      } catch (error) {
+        console.error(`Error in event callback for ${event}:`, error);
       }
+    });
+  }
+
+  subscribe(event: string, callback: EventCallback) {
+    if (!this.subscribers.has(event)) {
+      this.subscribers.set(event, []);
+    }
+    this.subscribers.get(event)!.push(callback);
+    
+    console.log(`[BookmarkEventBus] Subscribed to event: ${event}`);
+
+    return () => {
+      this.unsubscribe(event, callback);
     };
   }
 
-  emit(event: BookmarkEvent, data?: any) {
-    const handlers = this.listeners.get(event);
-    if (handlers) {
-      handlers.forEach(handler => {
-        try {
-          handler(event, data);
-        } catch (error) {
-          console.error(`Error in event handler for ${event}:`, error);
-        }
-      });
-    }
-  }
-
-  unsubscribe(event: BookmarkEvent, handler: BookmarkEventHandler) {
-    const handlers = this.listeners.get(event);
-    if (handlers) {
-      handlers.delete(handler);
-      if (handlers.size === 0) {
-        this.listeners.delete(event);
+  private unsubscribe(event: string, callback: EventCallback) {
+    const callbacks = this.subscribers.get(event);
+    if (callbacks) {
+      const index = callbacks.indexOf(callback);
+      if (index > -1) {
+        callbacks.splice(index, 1);
       }
     }
   }
 
-  clear() {
-    this.listeners.clear();
+  clear(event?: string) {
+    if (event) {
+      this.subscribers.delete(event);
+    } else {
+      this.subscribers.clear();
+    }
   }
 }
 
-// Export singleton instance
 export const bookmarkEventBus = new BookmarkEventBus();
+
+// Make it globally available for debugging
+if (typeof window !== 'undefined') {
+  window.BookmarkEventBus = bookmarkEventBus;
+}

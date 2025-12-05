@@ -4,60 +4,7 @@ import { fetchWithAuth } from '@/utils/fetchWithAuth';
 import { useAuth } from '@/context/AuthContext';
 import { courseService } from '@/services/courseService';
 import { showToast } from '@/component/ToastProvider';
-
-// Bookmark Event Bus (can be moved to separate file)
-type BookmarkEvent = 'bookmark-added' | 'bookmark-updated' | 'bookmark-deleted';
-type BookmarkEventHandler = (event: BookmarkEvent, data?: any) => void;
-
-class BookmarkEventBus {
-  private listeners: Map<BookmarkEvent, Set<BookmarkEventHandler>> = new Map();
-
-  subscribe(event: BookmarkEvent, handler: BookmarkEventHandler) {
-    if (!this.listeners.has(event)) {
-      this.listeners.set(event, new Set());
-    }
-    this.listeners.get(event)!.add(handler);
-    
-    return () => {
-      const handlers = this.listeners.get(event);
-      if (handlers) {
-        handlers.delete(handler);
-        if (handlers.size === 0) {
-          this.listeners.delete(event);
-        }
-      }
-    };
-  }
-
-  emit(event: BookmarkEvent, data?: any) {
-    const handlers = this.listeners.get(event);
-    if (handlers) {
-      handlers.forEach(handler => {
-        try {
-          handler(event, data);
-        } catch (error) {
-          console.error(`Error in event handler for ${event}:`, error);
-        }
-      });
-    }
-  }
-
-  unsubscribe(event: BookmarkEvent, handler: BookmarkEventHandler) {
-    const handlers = this.listeners.get(event);
-    if (handlers) {
-      handlers.delete(handler);
-      if (handlers.size === 0) {
-        this.listeners.delete(event);
-      }
-    }
-  }
-
-  clear() {
-    this.listeners.clear();
-  }
-}
-
-export const bookmarkEventBus = new BookmarkEventBus();
+import { bookmarkEventBus } from '@/utils/BookmarkEventBus';
 
 export default function VideoList({ 
   index, 
@@ -74,7 +21,12 @@ export default function VideoList({
   const [bookmarks, setBookmarks] = useState([]);
   const { token, user, isAuthenticated } = useAuth();
 
-  console.log('VideoList props - activeVideoId:', activeVideoId);
+  // Log only when activeVideoId changes, not on every render
+  useEffect(() => {
+    if (activeVideoId) {
+      console.log('VideoList: activeVideoId updated:', activeVideoId);
+    }
+  }, [activeVideoId]);
 
   useEffect(() => {
     const fetchVideos = async () => {

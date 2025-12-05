@@ -7,6 +7,7 @@ import Transcript from './Transcript';
 import { courseService } from '@/services/courseService';
 import { fetchWithAuth } from '@/utils/fetchWithAuth';
 import { useAuth } from '@/context/AuthContext';
+import { bookmarkEventBus } from '@/utils/BookmarkEventBus';
 
 export default function CoursePlayer({ course, userId, courseId }) {
   const [currentTime, setCurrentTime] = useState(0);
@@ -104,6 +105,82 @@ export default function CoursePlayer({ course, userId, courseId }) {
     loadTranscript();
   }, [active._id, token]);
 
+  // Listen for play-from-bookmark events - SIMPLIFIED VERSION
+  useEffect(() => {
+    console.log('CoursePlayer: Setting up bookmark play listener for course:', courseId);
+    
+    const handlePlayFromBookmark = (event, data) => {
+      console.log('CoursePlayer: Received play-from-bookmark event:', data);
+      
+      // Check if this event is for our course
+      if (data.courseId === courseId && data.timestamp) {
+        const timestamp = data.timestamp;
+        console.log(`CoursePlayer: Playing from bookmark timestamp: ${timestamp}`);
+        
+        // Convert timestamp to seconds
+        const timestampToSeconds = (timestampStr: string) => {
+          try {
+            const parts = timestampStr.split(':').map(Number);
+            if (parts.length === 2) {
+              // Format: "MM:SS"
+              return parts[0] * 60 + parts[1];
+            } else if (parts.length === 3) {
+              // Format: "HH:MM:SS"
+              return parts[0] * 3600 + parts[1] * 60 + parts[2];
+            }
+            return 0;
+          } catch (error) {
+            console.error('Error converting timestamp:', error);
+            return 0;
+          }
+        };
+
+        const seconds = timestampToSeconds(timestamp);
+        console.log('CoursePlayer: Converted to seconds:', seconds);
+        
+        if (seconds > 0 && playerRef.current) {
+          console.log('CoursePlayer: Seeking to', seconds, 'seconds');
+          
+          // Use setTimeout to ensure UI is ready
+          setTimeout(() => {
+            if (playerRef.current) {
+              playerRef.current.seekTo(seconds, 'seconds');
+              setCurrentTime(seconds);
+              setPlaying(true);
+              
+              // Update transcript
+              if (parsedTranscript.length > 0) {
+                updateCurrentTranscriptChunk(seconds);
+              }
+              
+              console.log('CoursePlayer: Successfully sought to position');
+              
+              // Scroll player into view
+              setTimeout(() => {
+                const videoPlayer = document.querySelector('.video-player-container');
+                if (videoPlayer) {
+                  videoPlayer.scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'start' 
+                  });
+                }
+              }, 100);
+            }
+          }, 50);
+        }
+      }
+    };
+    
+    // Subscribe to the event
+    const unsubscribe = bookmarkEventBus.subscribe('play-from-bookmark', handlePlayFromBookmark);
+    
+    // Cleanup on unmount
+    return () => {
+      console.log('CoursePlayer: Cleaning up bookmark play listener');
+      unsubscribe();
+    };
+  }, [courseId]); // Only depend on courseId
+
   // Parse VTT format transcript
   const parseVTT = (text) => {
     if (!text) return [];
@@ -162,6 +239,35 @@ export default function CoursePlayer({ course, userId, courseId }) {
         setCurrentTranscriptText('');
         setCurrentTranscriptPosition(formatTimestamp(time));
       }
+    }
+  };
+
+  // Handle play from bookmark tag (timestamp like "00:41")
+  const handlePlayFromBookmark = (timestamp) => {
+    if (!playerRef.current) return;
+    
+    try {
+      // Convert timestamp like "00:41" to seconds
+      const seconds = timestampToSeconds(timestamp);
+      playerRef.current.seekTo(seconds, 'seconds');
+      setCurrentTime(seconds);
+      setPlaying(true);
+      
+      // Update transcript chunk
+      updateCurrentTranscriptChunk(seconds);
+      
+      console.log(`Playing from bookmark timestamp: ${timestamp} (${seconds}s)`);
+      
+      // Scroll video player into view
+      const videoPlayer = document.querySelector('.video-player-container');
+      if (videoPlayer) {
+        videoPlayer.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'start' 
+        });
+      }
+    } catch (error) {
+      console.error('Error seeking to bookmark timestamp:', error);
     }
   };
 
@@ -295,35 +401,6 @@ export default function CoursePlayer({ course, userId, courseId }) {
     }
   };
 
-  // Handle play from bookmark tag (timestamp like "00:41")
-  const handlePlayFromBookmark = (timestamp) => {
-    if (!playerRef.current) return;
-    
-    try {
-      // Convert timestamp like "00:41" to seconds
-      const seconds = timestampToSeconds(timestamp);
-      playerRef.current.seekTo(seconds, 'seconds');
-      setCurrentTime(seconds);
-      setPlaying(true);
-      
-      // Update transcript chunk
-      updateCurrentTranscriptChunk(seconds);
-      
-      console.log(`Playing from bookmark timestamp: ${timestamp} (${seconds}s)`);
-      
-      // Scroll video player into view
-      const videoPlayer = document.querySelector('.video-player-container');
-      if (videoPlayer) {
-        videoPlayer.scrollIntoView({ 
-          behavior: 'smooth', 
-          block: 'start' 
-        });
-      }
-    } catch (error) {
-      console.error('Error seeking to bookmark timestamp:', error);
-    }
-  };
-
   const handlePlayPause = () => {
     setPlaying(!playing);
   };
@@ -364,15 +441,7 @@ export default function CoursePlayer({ course, userId, courseId }) {
   const cancelNextVideo = () => {
     setShowConfirmDialog(false);
     setNextVideoData(null);
-    // setPlaying(false); // Stop current video
   };
-
-  // Save progress when video ends
-  useEffect(() => {
-    // if (duration > 0 && currentTime >= duration * 0.95) {
-    //   handleVideoEnd();
-    // }
-  }, [currentTime, duration, handleVideoEnd]);
 
   // Save progress on unmount
   useEffect(() => {
@@ -391,34 +460,6 @@ export default function CoursePlayer({ course, userId, courseId }) {
   const SIDEBAR_PERCENT = '30%';
   const SIDEBAR_MAX_WIDTH = 420;
   const COLLAPSED_WIDTH = 36;
-
-  // Progress display component
-  const ProgressIndicator = () => {
-    const timeSinceLastSave = Date.now() - lastSaveTimeRef.current;
-    const secondsUntilNextSave = Math.max(0, Math.ceil((30000 - timeSinceLastSave) / 1000));
-    
-    return (
-      <div style={{
-        position: 'absolute',
-        top: 10,
-        right: 10,
-        background: 'rgba(0,0,0,0.7)',
-        color: 'white',
-        padding: '4px 8px',
-        borderRadius: 4,
-        fontSize: 12,
-        zIndex: 10,
-      }}>
-        <div>Progress: {duration > 0 ? Math.round((currentTime / duration) * 100) : 0}%</div>
-        <div style={{ fontSize: 10, opacity: 0.8 }}>
-          Video: {currentVideoIndex + 1} of {videos.length}
-        </div>
-        <div style={{ fontSize: 10, opacity: 0.8 }}>
-          Time: {formatTimestamp(currentTime)} / {formatTimestamp(duration)}
-        </div>
-      </div>
-    );
-  };
 
   // Loading state for videos
   if (videos.length === 0 && !active._id) {
@@ -537,7 +578,6 @@ export default function CoursePlayer({ course, userId, courseId }) {
               }
             }}
           />
-          <ProgressIndicator />
           
           {!playing && currentTime === 0 && (
             <div 

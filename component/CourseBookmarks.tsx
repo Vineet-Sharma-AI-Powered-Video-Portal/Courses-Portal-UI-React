@@ -1,8 +1,8 @@
-import { useEffect, useState, useRef, useMemo } from 'react';
+import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import { SectionBookmark } from '@/types/course';
 import { courseService } from '@/services/courseService';
 import { useAuth } from '@/context/AuthContext';
-import { bookmarkEventBus } from '@/component/VideoList';
+import { bookmarkEventBus } from '@/utils/BookmarkEventBus';
 
 interface CourseBookmarksProps {
   courseId: string;
@@ -124,61 +124,61 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
   const { token, isAuthenticated, user, setToken, setUser } = useAuth();
   const userId = user?._id;
 
-  useEffect(() => {
-    const loadBookmarks = async () => {
-      if (!courseId) {
-        setBookmarks([]);
-        setLoading(false);
-        return;
-      }
-
-      try {
-        setLoading(true);
-        setError(null);
-        const bookmarksData = await courseService.getCourseBookmarks(courseId, userId);
-        setBookmarks(bookmarksData);
-      } catch (err) {
-        console.error('Error loading bookmarks:', err);
-        setError('Failed to load bookmarks.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadBookmarks();
-  }, [courseId, userId, bookmarksUpdated]);
-
-  // Subscribe to bookmark events
-  useEffect(() => {
-    const unsubscribeAdded = bookmarkEventBus.subscribe('bookmark-added', (event, data) => {
-      console.log('Bookmark added event received:', data);
-      // Refresh bookmarks
-      loadBookmarks();
-    });
-
-    const unsubscribeUpdated = bookmarkEventBus.subscribe('bookmark-updated', (event, data) => {
-      console.log('Bookmark updated event received:', data);
-      // Refresh bookmarks
-      loadBookmarks();
-    });
-
-    return () => {
-      unsubscribeAdded();
-      unsubscribeUpdated();
-    };
-  }, []);
-
-  const loadBookmarks = async () => {
-    if (!courseId) return;
+  const loadBookmarks = useCallback(async () => {
+    if (!courseId || !userId) return;
 
     try {
+      setLoading(true);
+      setError(null);
       const bookmarksData = await courseService.getCourseBookmarks(courseId, userId);
       setBookmarks(bookmarksData);
     } catch (err) {
       console.error('Error loading bookmarks:', err);
       setError('Failed to load bookmarks.');
+    } finally {
+      setLoading(false);
     }
-  };
+  }, [courseId, userId]);
+
+  // Initial load
+  useEffect(() => {
+    loadBookmarks();
+  }, [loadBookmarks]);
+
+  // Subscribe to bookmark events - FIXED VERSION
+  useEffect(() => {
+    console.log('CourseBookmarks: Setting up event listeners for course:', courseId);
+    
+    const unsubscribeAdded = bookmarkEventBus.subscribe('bookmark-added', (event, data) => {
+      console.log('Bookmark added event received:', data);
+      // Only refresh if this bookmark is for our course
+      if (data.courseId === courseId) {
+        loadBookmarks();
+      }
+    });
+
+    const unsubscribeUpdated = bookmarkEventBus.subscribe('bookmark-updated', (event, data) => {
+      console.log('Bookmark updated event received:', data);
+      // Only refresh if this bookmark is for our course
+      if (data.courseId === courseId) {
+        loadBookmarks();
+      }
+    });
+
+    const unsubscribeDeleted = bookmarkEventBus.subscribe('bookmark-deleted', (event, data) => {
+      console.log('Bookmark deleted event received:', data);
+      // Only refresh if this bookmark is for our course
+      if (data.courseId === courseId) {
+        loadBookmarks();
+      }
+    });
+
+    return () => {
+      unsubscribeAdded();
+      unsubscribeUpdated();
+      unsubscribeDeleted();
+    };
+  }, [courseId, loadBookmarks]); // Add loadBookmarks to dependencies
 
   // Use useMemo to sort bookmarks efficiently
   const sortedBookmarks = useMemo(() => {
@@ -234,6 +234,14 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
         )
       );
 
+      // Emit update event
+      bookmarkEventBus.emit('bookmark-updated', {
+        courseId,
+        bookmarkId,
+        bookmark: updatedBookmark,
+        action: 'updated'
+      });
+
       setEditingId(null);
       setEditField(null);
     } catch (err) {
@@ -256,6 +264,14 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
           bookmark._id === bookmarkId ? updatedBookmark : bookmark
         )
       );
+
+      // Emit update event
+      bookmarkEventBus.emit('bookmark-updated', {
+        courseId,
+        bookmarkId,
+        bookmark: updatedBookmark,
+        action: 'toggled-active'
+      });
     } catch (err) {
       console.error('Error toggling bookmark:', err);
       setError('Failed to update bookmark status.');
@@ -270,8 +286,13 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     try {
       await courseService.deleteBookmark(bookmarkId);
       setBookmarks(prev => prev.filter(bookmark => bookmark._id !== bookmarkId));
+      
       // Emit delete event
-      bookmarkEventBus.emit('bookmark-deleted', { bookmarkId });
+      bookmarkEventBus.emit('bookmark-deleted', {
+        courseId,
+        bookmarkId,
+        action: 'deleted'
+      });
     } catch (err) {
       console.error('Error deleting bookmark:', err);
       setError('Failed to delete bookmark.');
@@ -300,8 +321,14 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
           b._id === bookmarkId ? updatedBookmark : b
         )
       );
+      
       // Emit update event
-      bookmarkEventBus.emit('bookmark-updated', updatedBookmark);
+      bookmarkEventBus.emit('bookmark-updated', {
+        courseId,
+        bookmarkId,
+        bookmark: updatedBookmark,
+        action: 'tag-removed'
+      });
     } catch (err) {
       console.error('Error deleting tag:', err);
       setError('Failed to delete tag.');
@@ -315,31 +342,39 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     // Mark as active for visual feedback
     setActiveBookmarkId(position);
 
+    // Emit event for CoursePlayer to handle
+    bookmarkEventBus.emit('play-from-bookmark', {
+      courseId,
+      timestamp,
+      position,
+      action: 'play'
+    });
+
     if (onPlayFromBookmark) {
-      // Call parent function to handle playback
+      // Call parent function to handle playback (legacy support)
       onPlayFromBookmark(timestamp);
-      
-      // Scroll video player into view
-      setTimeout(() => {
-        const videoPlayer = document.querySelector('.video-player-container');
-        if (videoPlayer) {
-          videoPlayer.scrollIntoView({ 
-            behavior: 'smooth', 
-            block: 'start' 
-          });
-        }
-      }, 300);
     } else {
       // Show a toast or message to user
       const event = new CustomEvent('show-toast', {
         detail: {
           severity: 'info',
-          summary: 'Play Bookmark',
-          detail: `Would play from timestamp ${timestamp}. Connect to video player to enable this feature.`
+          summary: 'Playing from Bookmark',
+          detail: `Seeking to timestamp: ${timestamp}`
         }
       });
       window.dispatchEvent(event);
     }
+
+    // Scroll video player into view
+    setTimeout(() => {
+      const videoPlayer = document.querySelector('.video-player-container');
+      if (videoPlayer) {
+        videoPlayer.scrollIntoView({ 
+          behavior: 'smooth', 
+          block: 'start' 
+        });
+      }
+    }, 300);
 
     // Clear active state after 2 seconds
     setTimeout(() => {
