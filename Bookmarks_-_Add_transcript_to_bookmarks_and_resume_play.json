@@ -1,0 +1,2431 @@
+{
+  "tree": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "name": "layout.tsx",
+              "path": "app/(main)/layout.tsx",
+              "type": "file"
+            },
+            {
+              "name": "page.tsx",
+              "path": "app/(main)/page.tsx",
+              "type": "file"
+            }
+          ],
+          "name": "(main)",
+          "path": "app/(main)",
+          "type": "directory"
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "name": "page.tsx",
+                          "path": "app/admin/course-contents/[contentId]/edit/page.tsx",
+                          "type": "file"
+                        }
+                      ],
+                      "name": "edit",
+                      "path": "app/admin/course-contents/[contentId]/edit",
+                      "type": "directory"
+                    },
+                    {
+                      "children": [
+                        {
+                          "name": "page.tsx",
+                          "path": "app/admin/course-contents/[contentId]/new/page.tsx",
+                          "type": "file"
+                        }
+                      ],
+                      "name": "new",
+                      "path": "app/admin/course-contents/[contentId]/new",
+                      "type": "directory"
+                    }
+                  ],
+                  "name": "[contentId]",
+                  "path": "app/admin/course-contents/[contentId]",
+                  "type": "directory"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "page.tsx",
+                      "path": "app/admin/course-contents/new/page.tsx",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "new",
+                  "path": "app/admin/course-contents/new",
+                  "type": "directory"
+                },
+                {
+                  "name": "page.tsx",
+                  "path": "app/admin/course-contents/page.tsx",
+                  "type": "file"
+                }
+              ],
+              "name": "course-contents",
+              "path": "app/admin/course-contents",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "name": "page.tsx",
+                          "path": "app/admin/courses/[courseId]/edit/page.tsx",
+                          "type": "file"
+                        }
+                      ],
+                      "name": "edit",
+                      "path": "app/admin/courses/[courseId]/edit",
+                      "type": "directory"
+                    }
+                  ],
+                  "name": "[courseId]",
+                  "path": "app/admin/courses/[courseId]",
+                  "type": "directory"
+                },
+                {
+                  "children": [
+                    {
+                      "name": "page.tsx",
+                      "path": "app/admin/courses/new/page.tsx",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "new",
+                  "path": "app/admin/courses/new",
+                  "type": "directory"
+                },
+                {
+                  "name": "page.tsx",
+                  "path": "app/admin/courses/page.tsx",
+                  "type": "file"
+                }
+              ],
+              "name": "courses",
+              "path": "app/admin/courses",
+              "type": "directory"
+            },
+            {
+              "name": "layout.tsx",
+              "path": "app/admin/layout.tsx",
+              "type": "file"
+            },
+            {
+              "name": "page.tsx",
+              "path": "app/admin/page.tsx",
+              "type": "file"
+            }
+          ],
+          "name": "admin",
+          "path": "app/admin",
+          "type": "directory"
+        },
+        {
+          "children": [
+            {
+              "name": "upload.ts",
+              "path": "app/api/upload.ts",
+              "type": "file"
+            }
+          ],
+          "name": "api",
+          "path": "app/api",
+          "type": "directory"
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "name": "page.tsx",
+                  "path": "app/auth/access/page.tsx",
+                  "type": "file"
+                }
+              ],
+              "name": "access",
+              "path": "app/auth/access",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "name": "page.tsx",
+                  "path": "app/auth/callback/page.tsx",
+                  "type": "file"
+                }
+              ],
+              "name": "callback",
+              "path": "app/auth/callback",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "name": "page.tsx",
+                  "path": "app/auth/error/page.tsx",
+                  "type": "file"
+                }
+              ],
+              "name": "error",
+              "path": "app/auth/error",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "name": "page.tsx",
+                  "path": "app/auth/login/page.tsx",
+                  "type": "file"
+                }
+              ],
+              "name": "login",
+              "path": "app/auth/login",
+              "type": "directory"
+            }
+          ],
+          "name": "auth",
+          "path": "app/auth",
+          "type": "directory"
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "name": "page.tsx",
+                  "path": "app/course/[courseId]/page.tsx",
+                  "type": "file"
+                }
+              ],
+              "name": "[courseId]",
+              "path": "app/course/[courseId]",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "name": "page.tsx",
+                  "path": "app/course/my-courses/page.tsx",
+                  "type": "file"
+                }
+              ],
+              "name": "my-courses",
+              "path": "app/course/my-courses",
+              "type": "directory"
+            },
+            {
+              "name": "layout.tsx",
+              "path": "app/course/layout.tsx",
+              "type": "file"
+            }
+          ],
+          "name": "course",
+          "path": "app/course",
+          "type": "directory"
+        },
+        {
+          "children": [
+            {
+              "name": "page.tsx",
+              "path": "app/profile/page.tsx",
+              "type": "file"
+            }
+          ],
+          "name": "profile",
+          "path": "app/profile",
+          "type": "directory"
+        },
+        {
+          "name": "favicon.ico",
+          "path": "app/favicon.ico",
+          "type": "file"
+        },
+        {
+          "name": "layout.tsx",
+          "path": "app/layout.tsx",
+          "type": "file"
+        }
+      ],
+      "name": "app",
+      "path": "app",
+      "type": "directory"
+    },
+    {
+      "children": [
+        {
+          "name": "bookmarks.json",
+          "path": "collections/bookmarks.json",
+          "type": "file"
+        },
+        {
+          "name": "continueWatching.json",
+          "path": "collections/continueWatching.json",
+          "type": "file"
+        },
+        {
+          "name": "course.json",
+          "path": "collections/course.json",
+          "type": "file"
+        }
+      ],
+      "name": "collections",
+      "path": "collections",
+      "type": "directory"
+    },
+    {
+      "children": [
+        {
+          "name": "CourseBookmarks.tsx",
+          "path": "component/CourseBookmarks.tsx",
+          "type": "file"
+        },
+        {
+          "name": "CourseCard.tsx",
+          "path": "component/CourseCard.tsx",
+          "type": "file"
+        },
+        {
+          "name": "CourseContent.tsx",
+          "path": "component/CourseContent.tsx",
+          "type": "file"
+        },
+        {
+          "name": "CourseList.tsx",
+          "path": "component/CourseList.tsx",
+          "type": "file"
+        },
+        {
+          "name": "CourseOverview.tsx",
+          "path": "component/CourseOverview.tsx",
+          "type": "file"
+        },
+        {
+          "name": "CoursePlayer.jsx",
+          "path": "component/CoursePlayer.jsx",
+          "type": "file"
+        },
+        {
+          "name": "CourseResources.tsx",
+          "path": "component/CourseResources.tsx",
+          "type": "file"
+        },
+        {
+          "name": "CourseSections.tsx",
+          "path": "component/CourseSections.tsx",
+          "type": "file"
+        },
+        {
+          "name": "CourseTable.tsx",
+          "path": "component/CourseTable.tsx",
+          "type": "file"
+        },
+        {
+          "name": "DebugTokenStorage.tsx",
+          "path": "component/DebugTokenStorage.tsx",
+          "type": "file"
+        },
+        {
+          "name": "ProfileMenu.tsx",
+          "path": "component/ProfileMenu.tsx",
+          "type": "file"
+        },
+        {
+          "name": "TestRefreshToken.tsx",
+          "path": "component/TestRefreshToken.tsx",
+          "type": "file"
+        },
+        {
+          "name": "ToastProvider.tsx",
+          "path": "component/ToastProvider.tsx",
+          "type": "file"
+        },
+        {
+          "name": "TokenModal.jsx",
+          "path": "component/TokenModal.jsx",
+          "type": "file"
+        },
+        {
+          "name": "Transcript.jsx",
+          "path": "component/Transcript.jsx",
+          "type": "file"
+        },
+        {
+          "name": "VideoList.jsx",
+          "path": "component/VideoList.jsx",
+          "type": "file"
+        }
+      ],
+      "name": "component",
+      "path": "component",
+      "type": "directory"
+    },
+    {
+      "children": [
+        {
+          "name": "AuthContext.tsx",
+          "path": "context/AuthContext.tsx",
+          "type": "file"
+        }
+      ],
+      "name": "context",
+      "path": "context",
+      "type": "directory"
+    },
+    {
+      "children": [
+        {
+          "name": "Screenshot1.png",
+          "path": "documents/Screenshot1.png",
+          "type": "file"
+        },
+        {
+          "name": "Screenshot2.png",
+          "path": "documents/Screenshot2.png",
+          "type": "file"
+        },
+        {
+          "name": "Screenshot3.png",
+          "path": "documents/Screenshot3.png",
+          "type": "file"
+        },
+        {
+          "name": "Screenshot4.png",
+          "path": "documents/Screenshot4.png",
+          "type": "file"
+        },
+        {
+          "name": "Screenshot5.png",
+          "path": "documents/Screenshot5.png",
+          "type": "file"
+        },
+        {
+          "name": "Screenshot6.png",
+          "path": "documents/Screenshot6.png",
+          "type": "file"
+        },
+        {
+          "name": "Screenshot7.png",
+          "path": "documents/Screenshot7.png",
+          "type": "file"
+        },
+        {
+          "name": "Screenshot8.png",
+          "path": "documents/Screenshot8.png",
+          "type": "file"
+        }
+      ],
+      "name": "documents",
+      "path": "documents",
+      "type": "directory"
+    },
+    {
+      "children": [
+        {
+          "name": "useAuthFetch.ts",
+          "path": "hooks/useAuthFetch.ts",
+          "type": "file"
+        },
+        {
+          "name": "useClickOutside.ts",
+          "path": "hooks/useClickOutside.ts",
+          "type": "file"
+        }
+      ],
+      "name": "hooks",
+      "path": "hooks",
+      "type": "directory"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "name": "layoutcontext.tsx",
+              "path": "layout/context/layoutcontext.tsx",
+              "type": "file"
+            },
+            {
+              "name": "menucontext.tsx",
+              "path": "layout/context/menucontext.tsx",
+              "type": "file"
+            }
+          ],
+          "name": "context",
+          "path": "layout/context",
+          "type": "directory"
+        },
+        {
+          "name": "AppConfig.tsx",
+          "path": "layout/AppConfig.tsx",
+          "type": "file"
+        },
+        {
+          "name": "AppFooter.tsx",
+          "path": "layout/AppFooter.tsx",
+          "type": "file"
+        },
+        {
+          "name": "AppMenu.tsx",
+          "path": "layout/AppMenu.tsx",
+          "type": "file"
+        },
+        {
+          "name": "AppMenuitem.tsx",
+          "path": "layout/AppMenuitem.tsx",
+          "type": "file"
+        },
+        {
+          "name": "AppSidebar.tsx",
+          "path": "layout/AppSidebar.tsx",
+          "type": "file"
+        },
+        {
+          "name": "AppTopbar.tsx",
+          "path": "layout/AppTopbar.tsx",
+          "type": "file"
+        },
+        {
+          "name": "Layout.tsx",
+          "path": "layout/Layout.tsx",
+          "type": "file"
+        },
+        {
+          "name": "LayoutAdmin.tsx",
+          "path": "layout/LayoutAdmin.tsx",
+          "type": "file"
+        }
+      ],
+      "name": "layout",
+      "path": "layout",
+      "type": "directory"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "arya-blue.png",
+                      "path": "public/layout/images/themes/arya-blue.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "arya-green.png",
+                      "path": "public/layout/images/themes/arya-green.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "arya-orange.png",
+                      "path": "public/layout/images/themes/arya-orange.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "arya-purple.png",
+                      "path": "public/layout/images/themes/arya-purple.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "bootstrap4-dark-blue.svg",
+                      "path": "public/layout/images/themes/bootstrap4-dark-blue.svg",
+                      "type": "file"
+                    },
+                    {
+                      "name": "bootstrap4-dark-purple.svg",
+                      "path": "public/layout/images/themes/bootstrap4-dark-purple.svg",
+                      "type": "file"
+                    },
+                    {
+                      "name": "bootstrap4-light-blue.svg",
+                      "path": "public/layout/images/themes/bootstrap4-light-blue.svg",
+                      "type": "file"
+                    },
+                    {
+                      "name": "bootstrap4-light-purple.svg",
+                      "path": "public/layout/images/themes/bootstrap4-light-purple.svg",
+                      "type": "file"
+                    },
+                    {
+                      "name": "fluent-light.png",
+                      "path": "public/layout/images/themes/fluent-light.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lara-dark-blue.png",
+                      "path": "public/layout/images/themes/lara-dark-blue.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lara-dark-indigo.png",
+                      "path": "public/layout/images/themes/lara-dark-indigo.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lara-dark-purple.png",
+                      "path": "public/layout/images/themes/lara-dark-purple.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lara-dark-teal.png",
+                      "path": "public/layout/images/themes/lara-dark-teal.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lara-light-blue.png",
+                      "path": "public/layout/images/themes/lara-light-blue.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lara-light-indigo.png",
+                      "path": "public/layout/images/themes/lara-light-indigo.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lara-light-purple.png",
+                      "path": "public/layout/images/themes/lara-light-purple.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lara-light-teal.png",
+                      "path": "public/layout/images/themes/lara-light-teal.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "luna-amber.png",
+                      "path": "public/layout/images/themes/luna-amber.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "luna-blue.png",
+                      "path": "public/layout/images/themes/luna-blue.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "luna-green.png",
+                      "path": "public/layout/images/themes/luna-green.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "luna-pink.png",
+                      "path": "public/layout/images/themes/luna-pink.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "md-dark-deeppurple.svg",
+                      "path": "public/layout/images/themes/md-dark-deeppurple.svg",
+                      "type": "file"
+                    },
+                    {
+                      "name": "md-dark-indigo.svg",
+                      "path": "public/layout/images/themes/md-dark-indigo.svg",
+                      "type": "file"
+                    },
+                    {
+                      "name": "md-light-deeppurple.svg",
+                      "path": "public/layout/images/themes/md-light-deeppurple.svg",
+                      "type": "file"
+                    },
+                    {
+                      "name": "md-light-indigo.svg",
+                      "path": "public/layout/images/themes/md-light-indigo.svg",
+                      "type": "file"
+                    },
+                    {
+                      "name": "mira.jpg",
+                      "path": "public/layout/images/themes/mira.jpg",
+                      "type": "file"
+                    },
+                    {
+                      "name": "nano.jpg",
+                      "path": "public/layout/images/themes/nano.jpg",
+                      "type": "file"
+                    },
+                    {
+                      "name": "nova-accent.png",
+                      "path": "public/layout/images/themes/nova-accent.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "nova-alt.png",
+                      "path": "public/layout/images/themes/nova-alt.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "nova.png",
+                      "path": "public/layout/images/themes/nova.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "rhea.png",
+                      "path": "public/layout/images/themes/rhea.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "saga-blue.png",
+                      "path": "public/layout/images/themes/saga-blue.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "saga-green.png",
+                      "path": "public/layout/images/themes/saga-green.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "saga-orange.png",
+                      "path": "public/layout/images/themes/saga-orange.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "saga-purple.png",
+                      "path": "public/layout/images/themes/saga-purple.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "soho-dark.png",
+                      "path": "public/layout/images/themes/soho-dark.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "soho-light.png",
+                      "path": "public/layout/images/themes/soho-light.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "tailwind-light.png",
+                      "path": "public/layout/images/themes/tailwind-light.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "vela-blue.png",
+                      "path": "public/layout/images/themes/vela-blue.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "vela-green.png",
+                      "path": "public/layout/images/themes/vela-green.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "vela-orange.png",
+                      "path": "public/layout/images/themes/vela-orange.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "vela-purple.png",
+                      "path": "public/layout/images/themes/vela-purple.png",
+                      "type": "file"
+                    },
+                    {
+                      "name": "viva-dark.svg",
+                      "path": "public/layout/images/themes/viva-dark.svg",
+                      "type": "file"
+                    },
+                    {
+                      "name": "viva-light.svg",
+                      "path": "public/layout/images/themes/viva-light.svg",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "themes",
+                  "path": "public/layout/images/themes",
+                  "type": "directory"
+                },
+                {
+                  "name": "banner-primeblocks-dark.png",
+                  "path": "public/layout/images/banner-primeblocks-dark.png",
+                  "type": "file"
+                },
+                {
+                  "name": "banner-primeblocks.png",
+                  "path": "public/layout/images/banner-primeblocks.png",
+                  "type": "file"
+                },
+                {
+                  "name": "logo-dark.svg",
+                  "path": "public/layout/images/logo-dark.svg",
+                  "type": "file"
+                },
+                {
+                  "name": "logo-white.svg",
+                  "path": "public/layout/images/logo-white.svg",
+                  "type": "file"
+                }
+              ],
+              "name": "images",
+              "path": "public/layout/images",
+              "type": "directory"
+            }
+          ],
+          "name": "layout",
+          "path": "public/layout",
+          "type": "directory"
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/bootstrap4-dark-blue/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "bootstrap4-dark-blue",
+              "path": "public/themes/bootstrap4-dark-blue",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/bootstrap4-dark-purple/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "bootstrap4-dark-purple",
+              "path": "public/themes/bootstrap4-dark-purple",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/bootstrap4-light-blue/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "bootstrap4-light-blue",
+              "path": "public/themes/bootstrap4-light-blue",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/bootstrap4-light-purple/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "bootstrap4-light-purple",
+              "path": "public/themes/bootstrap4-light-purple",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-dark-amber/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-dark-amber/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-dark-amber/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-dark-amber/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-dark-amber",
+              "path": "public/themes/lara-dark-amber",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-dark-blue/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-dark-blue/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-dark-blue/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-dark-blue/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-dark-blue",
+              "path": "public/themes/lara-dark-blue",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-dark-cyan/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-dark-cyan/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-dark-cyan/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-dark-cyan/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-dark-cyan",
+              "path": "public/themes/lara-dark-cyan",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-dark-green/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-dark-green/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-dark-green/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-dark-green/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-dark-green",
+              "path": "public/themes/lara-dark-green",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-dark-indigo/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-dark-indigo/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-dark-indigo/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-dark-indigo/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-dark-indigo",
+              "path": "public/themes/lara-dark-indigo",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-dark-pink/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-dark-pink/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-dark-pink/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-dark-pink/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-dark-pink",
+              "path": "public/themes/lara-dark-pink",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-dark-purple/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-dark-purple/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-dark-purple/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-dark-purple/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-dark-purple",
+              "path": "public/themes/lara-dark-purple",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-dark-teal/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-dark-teal/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-dark-teal/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-dark-teal/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-dark-teal",
+              "path": "public/themes/lara-dark-teal",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-light-amber/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-light-amber/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-light-amber/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-light-amber/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-light-amber",
+              "path": "public/themes/lara-light-amber",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-light-blue/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-light-blue/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-light-blue/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-light-blue/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-light-blue",
+              "path": "public/themes/lara-light-blue",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-light-cyan/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-light-cyan/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-light-cyan/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-light-cyan/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-light-cyan",
+              "path": "public/themes/lara-light-cyan",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-light-green/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-light-green/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-light-green/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-light-green/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-light-green",
+              "path": "public/themes/lara-light-green",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-light-indigo/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-light-indigo/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-light-indigo/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-light-indigo/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-light-indigo",
+              "path": "public/themes/lara-light-indigo",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-light-pink/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-light-pink/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-light-pink/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-light-pink/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-light-pink",
+              "path": "public/themes/lara-light-pink",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-light-purple/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-light-purple/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-light-purple/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-light-purple/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-light-purple",
+              "path": "public/themes/lara-light-purple",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "Inter-italic.var.woff2",
+                      "path": "public/themes/lara-light-teal/fonts/Inter-italic.var.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "Inter-roman.var.woff2",
+                      "path": "public/themes/lara-light-teal/fonts/Inter-roman.var.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/lara-light-teal/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/lara-light-teal/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "lara-light-teal",
+              "path": "public/themes/lara-light-teal",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff",
+                      "path": "public/themes/md-dark-deeppurple/fonts/roboto-v20-latin-ext_latin-500.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff2",
+                      "path": "public/themes/md-dark-deeppurple/fonts/roboto-v20-latin-ext_latin-500.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff",
+                      "path": "public/themes/md-dark-deeppurple/fonts/roboto-v20-latin-ext_latin-700.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff2",
+                      "path": "public/themes/md-dark-deeppurple/fonts/roboto-v20-latin-ext_latin-700.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff",
+                      "path": "public/themes/md-dark-deeppurple/fonts/roboto-v20-latin-ext_latin-regular.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff2",
+                      "path": "public/themes/md-dark-deeppurple/fonts/roboto-v20-latin-ext_latin-regular.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/md-dark-deeppurple/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/md-dark-deeppurple/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "md-dark-deeppurple",
+              "path": "public/themes/md-dark-deeppurple",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff",
+                      "path": "public/themes/md-dark-indigo/fonts/roboto-v20-latin-ext_latin-500.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff2",
+                      "path": "public/themes/md-dark-indigo/fonts/roboto-v20-latin-ext_latin-500.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff",
+                      "path": "public/themes/md-dark-indigo/fonts/roboto-v20-latin-ext_latin-700.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff2",
+                      "path": "public/themes/md-dark-indigo/fonts/roboto-v20-latin-ext_latin-700.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff",
+                      "path": "public/themes/md-dark-indigo/fonts/roboto-v20-latin-ext_latin-regular.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff2",
+                      "path": "public/themes/md-dark-indigo/fonts/roboto-v20-latin-ext_latin-regular.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/md-dark-indigo/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/md-dark-indigo/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "md-dark-indigo",
+              "path": "public/themes/md-dark-indigo",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff",
+                      "path": "public/themes/md-light-deeppurple/fonts/roboto-v20-latin-ext_latin-500.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff2",
+                      "path": "public/themes/md-light-deeppurple/fonts/roboto-v20-latin-ext_latin-500.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff",
+                      "path": "public/themes/md-light-deeppurple/fonts/roboto-v20-latin-ext_latin-700.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff2",
+                      "path": "public/themes/md-light-deeppurple/fonts/roboto-v20-latin-ext_latin-700.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff",
+                      "path": "public/themes/md-light-deeppurple/fonts/roboto-v20-latin-ext_latin-regular.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff2",
+                      "path": "public/themes/md-light-deeppurple/fonts/roboto-v20-latin-ext_latin-regular.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/md-light-deeppurple/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/md-light-deeppurple/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "md-light-deeppurple",
+              "path": "public/themes/md-light-deeppurple",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff",
+                      "path": "public/themes/md-light-indigo/fonts/roboto-v20-latin-ext_latin-500.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff2",
+                      "path": "public/themes/md-light-indigo/fonts/roboto-v20-latin-ext_latin-500.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff",
+                      "path": "public/themes/md-light-indigo/fonts/roboto-v20-latin-ext_latin-700.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff2",
+                      "path": "public/themes/md-light-indigo/fonts/roboto-v20-latin-ext_latin-700.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff",
+                      "path": "public/themes/md-light-indigo/fonts/roboto-v20-latin-ext_latin-regular.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff2",
+                      "path": "public/themes/md-light-indigo/fonts/roboto-v20-latin-ext_latin-regular.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/md-light-indigo/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/md-light-indigo/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "md-light-indigo",
+              "path": "public/themes/md-light-indigo",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff",
+                      "path": "public/themes/mdc-dark-deeppurple/fonts/roboto-v20-latin-ext_latin-500.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff2",
+                      "path": "public/themes/mdc-dark-deeppurple/fonts/roboto-v20-latin-ext_latin-500.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff",
+                      "path": "public/themes/mdc-dark-deeppurple/fonts/roboto-v20-latin-ext_latin-700.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff2",
+                      "path": "public/themes/mdc-dark-deeppurple/fonts/roboto-v20-latin-ext_latin-700.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff",
+                      "path": "public/themes/mdc-dark-deeppurple/fonts/roboto-v20-latin-ext_latin-regular.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff2",
+                      "path": "public/themes/mdc-dark-deeppurple/fonts/roboto-v20-latin-ext_latin-regular.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/mdc-dark-deeppurple/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/mdc-dark-deeppurple/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "mdc-dark-deeppurple",
+              "path": "public/themes/mdc-dark-deeppurple",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff",
+                      "path": "public/themes/mdc-dark-indigo/fonts/roboto-v20-latin-ext_latin-500.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff2",
+                      "path": "public/themes/mdc-dark-indigo/fonts/roboto-v20-latin-ext_latin-500.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff",
+                      "path": "public/themes/mdc-dark-indigo/fonts/roboto-v20-latin-ext_latin-700.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff2",
+                      "path": "public/themes/mdc-dark-indigo/fonts/roboto-v20-latin-ext_latin-700.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff",
+                      "path": "public/themes/mdc-dark-indigo/fonts/roboto-v20-latin-ext_latin-regular.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff2",
+                      "path": "public/themes/mdc-dark-indigo/fonts/roboto-v20-latin-ext_latin-regular.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/mdc-dark-indigo/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/mdc-dark-indigo/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "mdc-dark-indigo",
+              "path": "public/themes/mdc-dark-indigo",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff",
+                      "path": "public/themes/mdc-light-deeppurple/fonts/roboto-v20-latin-ext_latin-500.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff2",
+                      "path": "public/themes/mdc-light-deeppurple/fonts/roboto-v20-latin-ext_latin-500.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff",
+                      "path": "public/themes/mdc-light-deeppurple/fonts/roboto-v20-latin-ext_latin-700.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff2",
+                      "path": "public/themes/mdc-light-deeppurple/fonts/roboto-v20-latin-ext_latin-700.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff",
+                      "path": "public/themes/mdc-light-deeppurple/fonts/roboto-v20-latin-ext_latin-regular.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff2",
+                      "path": "public/themes/mdc-light-deeppurple/fonts/roboto-v20-latin-ext_latin-regular.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/mdc-light-deeppurple/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/mdc-light-deeppurple/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "mdc-light-deeppurple",
+              "path": "public/themes/mdc-light-deeppurple",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff",
+                      "path": "public/themes/mdc-light-indigo/fonts/roboto-v20-latin-ext_latin-500.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-500.woff2",
+                      "path": "public/themes/mdc-light-indigo/fonts/roboto-v20-latin-ext_latin-500.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff",
+                      "path": "public/themes/mdc-light-indigo/fonts/roboto-v20-latin-ext_latin-700.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-700.woff2",
+                      "path": "public/themes/mdc-light-indigo/fonts/roboto-v20-latin-ext_latin-700.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff",
+                      "path": "public/themes/mdc-light-indigo/fonts/roboto-v20-latin-ext_latin-regular.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "roboto-v20-latin-ext_latin-regular.woff2",
+                      "path": "public/themes/mdc-light-indigo/fonts/roboto-v20-latin-ext_latin-regular.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/mdc-light-indigo/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/mdc-light-indigo/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "mdc-light-indigo",
+              "path": "public/themes/mdc-light-indigo",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "lato-v17-latin-ext_latin-300.woff",
+                      "path": "public/themes/soho-dark/fonts/lato-v17-latin-ext_latin-300.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lato-v17-latin-ext_latin-300.woff2",
+                      "path": "public/themes/soho-dark/fonts/lato-v17-latin-ext_latin-300.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lato-v17-latin-ext_latin-700.woff",
+                      "path": "public/themes/soho-dark/fonts/lato-v17-latin-ext_latin-700.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lato-v17-latin-ext_latin-700.woff2",
+                      "path": "public/themes/soho-dark/fonts/lato-v17-latin-ext_latin-700.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lato-v17-latin-ext_latin-regular.woff",
+                      "path": "public/themes/soho-dark/fonts/lato-v17-latin-ext_latin-regular.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lato-v17-latin-ext_latin-regular.woff2",
+                      "path": "public/themes/soho-dark/fonts/lato-v17-latin-ext_latin-regular.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/soho-dark/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/soho-dark/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "soho-dark",
+              "path": "public/themes/soho-dark",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "lato-v17-latin-ext_latin-300.woff",
+                      "path": "public/themes/soho-light/fonts/lato-v17-latin-ext_latin-300.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lato-v17-latin-ext_latin-300.woff2",
+                      "path": "public/themes/soho-light/fonts/lato-v17-latin-ext_latin-300.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lato-v17-latin-ext_latin-700.woff",
+                      "path": "public/themes/soho-light/fonts/lato-v17-latin-ext_latin-700.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lato-v17-latin-ext_latin-700.woff2",
+                      "path": "public/themes/soho-light/fonts/lato-v17-latin-ext_latin-700.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lato-v17-latin-ext_latin-regular.woff",
+                      "path": "public/themes/soho-light/fonts/lato-v17-latin-ext_latin-regular.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "lato-v17-latin-ext_latin-regular.woff2",
+                      "path": "public/themes/soho-light/fonts/lato-v17-latin-ext_latin-regular.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/soho-light/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/soho-light/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "soho-light",
+              "path": "public/themes/soho-light",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "poppins-v15-latin-ext_latin-300.woff",
+                      "path": "public/themes/viva-dark/fonts/poppins-v15-latin-ext_latin-300.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-300.woff2",
+                      "path": "public/themes/viva-dark/fonts/poppins-v15-latin-ext_latin-300.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-600.woff",
+                      "path": "public/themes/viva-dark/fonts/poppins-v15-latin-ext_latin-600.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-600.woff2",
+                      "path": "public/themes/viva-dark/fonts/poppins-v15-latin-ext_latin-600.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-700.woff",
+                      "path": "public/themes/viva-dark/fonts/poppins-v15-latin-ext_latin-700.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-700.woff2",
+                      "path": "public/themes/viva-dark/fonts/poppins-v15-latin-ext_latin-700.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-regular.woff",
+                      "path": "public/themes/viva-dark/fonts/poppins-v15-latin-ext_latin-regular.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-regular.woff2",
+                      "path": "public/themes/viva-dark/fonts/poppins-v15-latin-ext_latin-regular.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/viva-dark/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/viva-dark/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "viva-dark",
+              "path": "public/themes/viva-dark",
+              "type": "directory"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "name": "poppins-v15-latin-ext_latin-300.woff",
+                      "path": "public/themes/viva-light/fonts/poppins-v15-latin-ext_latin-300.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-300.woff2",
+                      "path": "public/themes/viva-light/fonts/poppins-v15-latin-ext_latin-300.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-600.woff",
+                      "path": "public/themes/viva-light/fonts/poppins-v15-latin-ext_latin-600.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-600.woff2",
+                      "path": "public/themes/viva-light/fonts/poppins-v15-latin-ext_latin-600.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-700.woff",
+                      "path": "public/themes/viva-light/fonts/poppins-v15-latin-ext_latin-700.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-700.woff2",
+                      "path": "public/themes/viva-light/fonts/poppins-v15-latin-ext_latin-700.woff2",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-regular.woff",
+                      "path": "public/themes/viva-light/fonts/poppins-v15-latin-ext_latin-regular.woff",
+                      "type": "file"
+                    },
+                    {
+                      "name": "poppins-v15-latin-ext_latin-regular.woff2",
+                      "path": "public/themes/viva-light/fonts/poppins-v15-latin-ext_latin-regular.woff2",
+                      "type": "file"
+                    }
+                  ],
+                  "name": "fonts",
+                  "path": "public/themes/viva-light/fonts",
+                  "type": "directory"
+                },
+                {
+                  "name": "theme.css",
+                  "path": "public/themes/viva-light/theme.css",
+                  "type": "file"
+                }
+              ],
+              "name": "viva-light",
+              "path": "public/themes/viva-light",
+              "type": "directory"
+            }
+          ],
+          "name": "themes",
+          "path": "public/themes",
+          "type": "directory"
+        },
+        {
+          "name": "No_Image_1.png",
+          "path": "public/No_Image_1.png",
+          "type": "file"
+        },
+        {
+          "name": "No_Image_10.png",
+          "path": "public/No_Image_10.png",
+          "type": "file"
+        },
+        {
+          "name": "No_Image_2.png",
+          "path": "public/No_Image_2.png",
+          "type": "file"
+        },
+        {
+          "name": "No_Image_3.png",
+          "path": "public/No_Image_3.png",
+          "type": "file"
+        },
+        {
+          "name": "No_Image_4.png",
+          "path": "public/No_Image_4.png",
+          "type": "file"
+        },
+        {
+          "name": "No_Image_5.png",
+          "path": "public/No_Image_5.png",
+          "type": "file"
+        },
+        {
+          "name": "No_Image_6.png",
+          "path": "public/No_Image_6.png",
+          "type": "file"
+        },
+        {
+          "name": "No_Image_7.png",
+          "path": "public/No_Image_7.png",
+          "type": "file"
+        },
+        {
+          "name": "No_Image_8.png",
+          "path": "public/No_Image_8.png",
+          "type": "file"
+        },
+        {
+          "name": "No_Image_9.png",
+          "path": "public/No_Image_9.png",
+          "type": "file"
+        }
+      ],
+      "name": "public",
+      "path": "public",
+      "type": "directory"
+    },
+    {
+      "children": [
+        {
+          "name": "api.ts",
+          "path": "services/api.ts",
+          "type": "file"
+        },
+        {
+          "name": "authService.ts",
+          "path": "services/authService.ts",
+          "type": "file"
+        },
+        {
+          "name": "continueWatchingService.ts",
+          "path": "services/continueWatchingService.ts",
+          "type": "file"
+        },
+        {
+          "name": "courseContentService.ts",
+          "path": "services/courseContentService.ts",
+          "type": "file"
+        },
+        {
+          "name": "courseService.ts",
+          "path": "services/courseService.ts",
+          "type": "file"
+        },
+        {
+          "name": "index.ts",
+          "path": "services/index.ts",
+          "type": "file"
+        },
+        {
+          "name": "refreshTokenService.ts",
+          "path": "services/refreshTokenService.ts",
+          "type": "file"
+        }
+      ],
+      "name": "services",
+      "path": "services",
+      "type": "directory"
+    },
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "name": "profile-menu.css",
+              "path": "styles/components/profile-menu.css",
+              "type": "file"
+            }
+          ],
+          "name": "components",
+          "path": "styles/components",
+          "type": "directory"
+        },
+        {
+          "children": [
+            {
+              "name": "_config.scss",
+              "path": "styles/layout/_config.scss",
+              "type": "file"
+            },
+            {
+              "name": "_content.scss",
+              "path": "styles/layout/_content.scss",
+              "type": "file"
+            },
+            {
+              "name": "_footer.scss",
+              "path": "styles/layout/_footer.scss",
+              "type": "file"
+            },
+            {
+              "name": "_main.scss",
+              "path": "styles/layout/_main.scss",
+              "type": "file"
+            },
+            {
+              "name": "_menu.scss",
+              "path": "styles/layout/_menu.scss",
+              "type": "file"
+            },
+            {
+              "name": "_mixins.scss",
+              "path": "styles/layout/_mixins.scss",
+              "type": "file"
+            },
+            {
+              "name": "_profile-menu.css",
+              "path": "styles/layout/_profile-menu.css",
+              "type": "file"
+            },
+            {
+              "name": "_responsive.scss",
+              "path": "styles/layout/_responsive.scss",
+              "type": "file"
+            },
+            {
+              "name": "_topbar.scss",
+              "path": "styles/layout/_topbar.scss",
+              "type": "file"
+            },
+            {
+              "name": "_typography.scss",
+              "path": "styles/layout/_typography.scss",
+              "type": "file"
+            },
+            {
+              "name": "_utils.scss",
+              "path": "styles/layout/_utils.scss",
+              "type": "file"
+            },
+            {
+              "name": "_variables.scss",
+              "path": "styles/layout/_variables.scss",
+              "type": "file"
+            },
+            {
+              "name": "courses.css",
+              "path": "styles/layout/courses.css",
+              "type": "file"
+            },
+            {
+              "name": "layout.scss",
+              "path": "styles/layout/layout.scss",
+              "type": "file"
+            }
+          ],
+          "name": "layout",
+          "path": "styles/layout",
+          "type": "directory"
+        }
+      ],
+      "name": "styles",
+      "path": "styles",
+      "type": "directory"
+    },
+    {
+      "children": [
+        {
+          "name": "course.ts",
+          "path": "types/course.ts",
+          "type": "file"
+        },
+        {
+          "name": "index.d.ts",
+          "path": "types/index.d.ts",
+          "type": "file"
+        },
+        {
+          "name": "layout.d.ts",
+          "path": "types/layout.d.ts",
+          "type": "file"
+        },
+        {
+          "name": "user.ts",
+          "path": "types/user.ts",
+          "type": "file"
+        }
+      ],
+      "name": "types",
+      "path": "types",
+      "type": "directory"
+    },
+    {
+      "children": [
+        {
+          "name": "fetchWithAuth.ts",
+          "path": "utils/fetchWithAuth.ts",
+          "type": "file"
+        },
+        {
+          "name": "htmlHelper.ts",
+          "path": "utils/htmlHelper.ts",
+          "type": "file"
+        },
+        {
+          "name": "tokenStore.ts",
+          "path": "utils/tokenStore.ts",
+          "type": "file"
+        }
+      ],
+      "name": "utils",
+      "path": "utils",
+      "type": "directory"
+    },
+    {
+      "name": ".dockerignore",
+      "path": ".dockerignore",
+      "type": "file"
+    },
+    {
+      "name": ".editorconfig",
+      "path": ".editorconfig",
+      "type": "file"
+    },
+    {
+      "name": ".env",
+      "path": ".env",
+      "type": "file"
+    },
+    {
+      "name": ".eslintrc.json",
+      "path": ".eslintrc.json",
+      "type": "file"
+    },
+    {
+      "name": ".prettierignore",
+      "path": ".prettierignore",
+      "type": "file"
+    },
+    {
+      "name": ".prettierrc.json",
+      "path": ".prettierrc.json",
+      "type": "file"
+    },
+    {
+      "name": "CHANGELOG.md",
+      "path": "CHANGELOG.md",
+      "type": "file"
+    },
+    {
+      "name": "content-state.json",
+      "path": "content-state.json",
+      "type": "file"
+    },
+    {
+      "name": "Continue Watching fix.json",
+      "path": "Continue Watching fix.json",
+      "type": "file"
+    },
+    {
+      "name": "cursor_prompt_main.txt",
+      "path": "cursor_prompt_main.txt",
+      "type": "file"
+    },
+    {
+      "name": "deepseek_authcontext_with_user.txt",
+      "path": "deepseek_authcontext_with_user.txt",
+      "type": "file"
+    },
+    {
+      "name": "deepseek_bookmarks_prompt.txt",
+      "path": "deepseek_bookmarks_prompt.txt",
+      "type": "file"
+    },
+    {
+      "name": "deepseek_my_cources_prompt.txt",
+      "path": "deepseek_my_cources_prompt.txt",
+      "type": "file"
+    },
+    {
+      "name": "deepseek_prompt_main.txt",
+      "path": "deepseek_prompt_main.txt",
+      "type": "file"
+    },
+    {
+      "name": "deepseek_prompt_main_chain.txt",
+      "path": "deepseek_prompt_main_chain.txt",
+      "type": "file"
+    },
+    {
+      "name": "deepseek_readme_prompt.txt",
+      "path": "deepseek_readme_prompt.txt",
+      "type": "file"
+    },
+    {
+      "name": "deepseek_recently_watch_with_course_service_prompt copy.txt",
+      "path": "deepseek_recently_watch_with_course_service_prompt copy.txt",
+      "type": "file"
+    },
+    {
+      "name": "deepseek_recently_watch_with_courseplayer.txt",
+      "path": "deepseek_recently_watch_with_courseplayer.txt",
+      "type": "file"
+    },
+    {
+      "name": "docker-compose.prod.yml",
+      "path": "docker-compose.prod.yml",
+      "type": "file"
+    },
+    {
+      "name": "docker-compose.yml",
+      "path": "docker-compose.yml",
+      "type": "file"
+    },
+    {
+      "name": "Dockerfile",
+      "path": "Dockerfile",
+      "type": "file"
+    },
+    {
+      "name": "Dockerfile.production",
+      "path": "Dockerfile.production",
+      "type": "file"
+    },
+    {
+      "name": "folder_structure.txt",
+      "path": "folder_structure.txt",
+      "type": "file"
+    },
+    {
+      "name": "LICENSE.md",
+      "path": "LICENSE.md",
+      "type": "file"
+    },
+    {
+      "name": "next-env.d.ts",
+      "path": "next-env.d.ts",
+      "type": "file"
+    },
+    {
+      "name": "next.config.js",
+      "path": "next.config.js",
+      "type": "file"
+    },
+    {
+      "name": "package-lock.json",
+      "path": "package-lock.json",
+      "type": "file"
+    },
+    {
+      "name": "package.json",
+      "path": "package.json",
+      "type": "file"
+    },
+    {
+      "name": "project-state.json",
+      "path": "project-state.json",
+      "type": "file"
+    },
+    {
+      "name": "prompt_state (4).json",
+      "path": "prompt_state (4).json",
+      "type": "file"
+    },
+    {
+      "name": "README.md",
+      "path": "README.md",
+      "type": "file"
+    },
+    {
+      "name": "README_Bookmarks.md",
+      "path": "README_Bookmarks.md",
+      "type": "file"
+    },
+    {
+      "name": "Text Truncation with Read More Functionality.md",
+      "path": "Text Truncation with Read More Functionality.md",
+      "type": "file"
+    },
+    {
+      "name": "tsconfig.json",
+      "path": "tsconfig.json",
+      "type": "file"
+    }
+  ],
+  "basePath": "/home/vineet/Documents/Projects/AI Powered Video Tutorial Portal/Courses-Portal-UI-React",
+  "filter": "",
+  "role": "As a user",
+  "task": "### Upon bookmarking on video playing (Saving or creating new)\n- Bookmarks cannot be disabled/deleted from Playlist anymore. Just update.           \n- Append Element in Bookmarks tag (current position and Text) the current chunk of transcript plying video.           \n- Update the \"position\" field with Currently playing video Key (integer index in playing list)   \n- After saving, show toast message, mention Bookmarks can be managed at bookmark page\n- Update the Bookmark component (Via prop) to refresh the bookmark list and re-render with updates\n\n### On Bookmarks component,\n- Show the list of all tags below notes with delete option icon (same like bookmark)  (remove from tags with confirmation).   \n- In tags lists add the small round \"Play\" Icon to resume playing video from the postion   \n- Modify the default sort option to sort by 1. Position 2. Update Date\n- Add Sort option by Position and Update Date (asc/dsc donating small icon) at left of bookmarks header.   \n- Add Functionality to Export Bookmarks at header to save ALL bookmarks as JSON.   \n\n* Continue playing next Video with/o confirmation (User setting in Profile) once the current video end will be the part of new story. However, if it s minor change, whitout checking the user profile/preference implement the continue playing. ",
+  "requirements": "",
+  "folderStructure": "",
+  "context": "",
+  "promptChain": "",
+  "terminal": "[1:44:43 PM] Loaded folder: /home/vineet/Documents/Projects/AI Powered Video Tutorial Portal/Courses-Portal-UI-React\n[1:48:09 PM] Project saved as: Bookmarks - Add transcript to bookmarks and resume play.json\n[1:48:11 PM] Project saved: Bookmarks - Add transcript to bookmarks and resume play.json",
+  "selectedPaths": [
+    "app",
+    "app/(main)",
+    "app/(main)/layout.tsx",
+    "app/(main)/page.tsx",
+    "app/admin",
+    "app/admin/course-contents",
+    "app/admin/course-contents/[contentId]",
+    "app/admin/course-contents/[contentId]/edit",
+    "app/admin/course-contents/[contentId]/edit/page.tsx",
+    "app/admin/course-contents/[contentId]/new",
+    "app/admin/course-contents/[contentId]/new/page.tsx",
+    "app/admin/course-contents/new",
+    "app/admin/course-contents/new/page.tsx",
+    "app/admin/course-contents/page.tsx",
+    "app/admin/courses",
+    "app/admin/courses/[courseId]",
+    "app/admin/courses/[courseId]/edit",
+    "app/admin/courses/[courseId]/edit/page.tsx",
+    "app/admin/courses/new",
+    "app/admin/courses/new/page.tsx",
+    "app/admin/courses/page.tsx",
+    "app/admin/layout.tsx",
+    "app/admin/page.tsx",
+    "app/api",
+    "app/auth",
+    "app/auth/access",
+    "app/auth/access/page.tsx",
+    "app/auth/callback",
+    "app/auth/callback/page.tsx",
+    "app/auth/error",
+    "app/auth/error/page.tsx",
+    "app/auth/login",
+    "app/auth/login/page.tsx",
+    "app/course",
+    "app/course/[courseId]",
+    "app/course/[courseId]/page.tsx",
+    "app/course/my-courses",
+    "app/course/my-courses/page.tsx",
+    "app/course/layout.tsx",
+    "app/profile",
+    "app/profile/page.tsx",
+    "app/layout.tsx",
+    "component",
+    "component/CourseBookmarks.tsx",
+    "component/CourseCard.tsx",
+    "component/CourseContent.tsx",
+    "component/CourseList.tsx",
+    "component/CourseOverview.tsx",
+    "component/CoursePlayer.jsx",
+    "component/CourseResources.tsx",
+    "component/CourseSections.tsx",
+    "component/CourseTable.tsx",
+    "component/DebugTokenStorage.tsx",
+    "component/ProfileMenu.tsx",
+    "component/TestRefreshToken.tsx",
+    "component/ToastProvider.tsx",
+    "component/TokenModal.jsx",
+    "component/Transcript.jsx",
+    "component/VideoList.jsx",
+    "context",
+    "context/AuthContext.tsx",
+    "documents",
+    "documents/Screenshot1.png",
+    "documents/Screenshot2.png",
+    "documents/Screenshot3.png",
+    "documents/Screenshot4.png",
+    "documents/Screenshot5.png",
+    "documents/Screenshot6.png",
+    "documents/Screenshot7.png",
+    "documents/Screenshot8.png",
+    "hooks",
+    "layout",
+    "layout/context",
+    "layout/context/layoutcontext.tsx",
+    "layout/context/menucontext.tsx",
+    "layout/Layout.tsx",
+    "layout/LayoutAdmin.tsx",
+    "public",
+    "services",
+    "services/api.ts",
+    "services/authService.ts",
+    "services/continueWatchingService.ts",
+    "services/courseContentService.ts",
+    "services/courseService.ts",
+    "services/index.ts",
+    "services/refreshTokenService.ts",
+    "styles",
+    "styles/components",
+    "styles/layout",
+    "styles/layout/courses.css",
+    "styles/layout/layout.scss",
+    "types",
+    "types/course.ts",
+    "types/index.d.ts",
+    "types/layout.d.ts",
+    "types/user.ts",
+    "utils",
+    "utils/fetchWithAuth.ts",
+    "utils/htmlHelper.ts",
+    "utils/tokenStore.ts",
+    "package.json"
+  ]
+}
