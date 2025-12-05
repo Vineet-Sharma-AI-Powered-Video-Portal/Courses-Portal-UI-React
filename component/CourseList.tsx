@@ -318,7 +318,7 @@ export default function CourseList({ courses, viewType, loading = false }: Cours
   }
 
   return (
-    <div className="course-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div className="course-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
       {safeCourses.map((course) => (
         <CourseCard 
           key={getCourseKey(course)} 
