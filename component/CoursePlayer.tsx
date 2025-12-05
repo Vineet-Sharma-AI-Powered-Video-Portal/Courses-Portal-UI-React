@@ -176,8 +176,8 @@ export default function CoursePlayer({ course, userId, courseId }) {
       if (data.courseId === courseId) {
         // Update the title and section display
         setCourseTitle(data.bookmarkTitle || '');
-        setSectionTitle(data.sectionId || '');
-        
+        //setSectionTitle(data.sectionId || ''); TODO - disabled as Section Title not comming from Event 
+
         // If we have contentId, try to find and set the active video
         if (data.contentId && videos.length > 0) {
           const video = videos.find(v => v._id === data.contentId);
@@ -561,16 +561,16 @@ export default function CoursePlayer({ course, userId, courseId }) {
 
       <div style={{ marginBottom: 12, textAlign: 'left', fontWeight: 700, fontSize: 16 }}>
         {/* UPDATED: Display course title and section from state */}
-        {courseTitle && <div style={{ fontSize: '14px', color: '#666', marginBottom: '4px' }}>{courseTitle}</div>}
-        {sectionTitle && <div style={{ fontSize: '12px', color: '#999', marginBottom: '4px' }}>{sectionTitle}</div>}
+        {/* {sectionTitle && <div style={{ fontSize: '14px', color: '#666', marginBottom: '4px' }}>{sectionTitle}</div>}
+        {sectionTitle && <div style={{ fontSize: '12px', color: '#999', marginBottom: '4px' }}>{sectionTitle}</div>} */}
         <div>
-          {active.videoFilename || active.title}
-          {duration > 0 && (
-            <span style={{ fontSize: 14, fontWeight: 400, color: '#666', marginLeft: 8 }}>
-              ({formatTimestamp(currentTime)} / {formatTimestamp(duration)})
-            </span>
-          )}
+          { sectionTitle} - { active.title}
         </div>
+        
+        <div>
+          { active.title}
+        </div>
+        
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'stretch', height: 520 }}>
