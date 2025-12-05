@@ -59,6 +59,7 @@ courses-portal/
 ├── services/            # API service layers
 ├── types/               # TypeScript definitions
 ├── utils/               # Utility functions
+│   ├── BookmarkEventBus.ts  # Event bus for bookmark communication
 ├── collections/         # Data schemas and samples
 └── public/              # Static assets and themes
 ```
@@ -151,6 +152,69 @@ npm run format       # Format code with Prettier
 ```
 
 ## 📊 UML Diagrams
+
+### Bookmark Event Bus Architecture
+```mermaid
+graph TB
+    subgraph BookmarkEventBus
+        A[Event Bus] --> B[bookmark-added]
+        A --> C[bookmark-updated]
+        A --> D[bookmark-deleted]
+        A --> E[play-from-bookmark]
+    end
+    
+    subgraph Components
+        F[VideoList]
+        G[CoursePlayer]
+        H[CourseBookmarks]
+    end
+    
+    subgraph Event Flow
+        F -- "Emits: bookmark-added<br>bookmark-updated" --> A
+        H -- "Emits: play-from-bookmark" --> A
+        A -- "Subscribes to: play-from-bookmark" --> G
+        A -- "Subscribes to: bookmark-added<br>bookmark-updated<br>bookmark-deleted" --> H
+    end
+    
+    subgraph Data Flow
+        I[User Action] --> F
+        J[Bookmark Play] --> H
+        G -- "Seeks to timestamp" --> K[Video Player]
+    end
+    
+    style A fill:#e1f5fe
+    style F fill:#f3e5f5
+    style G fill:#e8f5e8
+    style H fill:#fff3e0
+```
+
+### Bookmark Event Flow Sequence
+
+[Bookmark Event Bus Implementation](Bookmark Event Bus Implementation.md)
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant VL as VideoList
+    participant BEB as BookmarkEventBus
+    participant CB as CourseBookmarks
+    participant CP as CoursePlayer
+    participant API as Backend API
+    
+    U->>VL: Clicks bookmark icon
+    VL->>API: Saves bookmark
+    API-->>VL: Returns bookmark data
+    VL->>BEB: Emits "bookmark-added" event
+    BEB->>CB: Notifies "bookmark-added"
+    CB->>API: Refreshes bookmark list
+    API-->>CB: Returns updated bookmarks
+    CB->>U: Updates UI
+    
+    U->>CB: Clicks play on bookmark tag
+    CB->>BEB: Emits "play-from-bookmark" event
+    BEB->>CP: Notifies "play-from-bookmark"
+    CP->>CP: Seeks to timestamp
+    CP->>U: Plays video from bookmark
+```
 
 ### System Architecture
 ```mermaid
@@ -501,6 +565,71 @@ JWT_REFRESH_EXPIRY=7d
 ```
 
 ## 📝 Change Log
+
+### Version 1.5.0 [Date: 2025-12-06]
+
+#### 🎯 Major Feature: Real-time Bookmark Event System
+**Implemented BookmarkEventBus for seamless component communication**
+
+##### Core Architecture
+```typescript
+// Centralized event bus for bookmark-related communication
+class BookmarkEventBus {
+  emit(event: string, data: any)          // Publish events
+  subscribe(event: string, callback)      // Subscribe to events
+  unsubscribe(event: string, callback)    // Clean up subscriptions
+}
+```
+
+##### Event Types
+- **bookmark-added**: Triggered when a new bookmark is created
+- **bookmark-updated**: Triggered when existing bookmarks are modified
+- **bookmark-deleted**: Triggered when bookmarks are removed
+- **play-from-bookmark**: Triggered to play video from specific timestamp
+
+##### Component Integration
+
+**VideoList Component:**
+- Emits `bookmark-added` and `bookmark-updated` events when users create/modify bookmarks
+- Real-time synchronization with CourseBookmarks component
+- Prevents duplicate transcript text bookmarks
+
+**CoursePlayer Component:**
+- Subscribes to `play-from-bookmark` events
+- Automatically seeks video to specified timestamp (e.g., "00:41")
+- Updates transcript highlighting to match current position
+- Smooth scrolling to bring video player into view
+
+**CourseBookmarks Component:**
+- Subscribes to `bookmark-added`, `bookmark-updated`, and `bookmark-deleted` events
+- Automatically refreshes bookmark list when changes occur
+- Emits `play-from-bookmark` events when users click play on bookmark tags
+- Enhanced tag format: `[00:41] - transcript text`
+
+##### Benefits
+- **Decoupled Architecture**: Components communicate without direct dependencies
+- **Real-time Updates**: UI stays synchronized across different parts of the application
+- **Improved UX**: Seamless playback from bookmarks with visual feedback
+- **Scalable**: Easy to add new components that need to react to bookmark events
+- **Maintainable**: Centralized event handling simplifies debugging
+
+#### Enhanced Features
+- **Bookmark Tag Format**: Standardized `[timestamp] - text` format for better readability
+- **Visual Feedback**: Animated play buttons and highlight states during bookmark playback
+- **Error Handling**: Comprehensive error handling with toast notifications
+- **Performance**: Efficient event subscription management with cleanup
+
+#### Fixed
+- **Event Listener Memory Leaks**: Proper cleanup of event subscriptions on component unmount
+- **Race Conditions**: Fixed timing issues in bookmark creation and playback
+- **Duplicate Events**: Prevented multiple event emissions for same actions
+- **Type Safety**: Improved TypeScript definitions for event data
+
+#### Technical Improvements
+- **Event Debugging**: Added console logging for development debugging
+- **Global Access**: Made BookmarkEventBus available on window for debugging
+- **Documentation**: Comprehensive code comments and usage examples
+- **Testing**: Added event flow validation in development mode
 
 ### [Date: 2025-12-04]
 
