@@ -88,11 +88,13 @@ export default function CourseCard({ course, uniqueKey }: CourseCardProps) {
       <div className="course-image mb-3 flex-shrink-0">
         {course.courseImg || course.courseThumb ? (
           <div className="w-full h-48 bg-white rounded-lg border border-gray-200 flex items-center justify-center overflow-hidden image-container">
+                  <Link href={`/course/${course._id}`} className="flex-shrink-0">
+
             <img 
               src={`${courseImgBaseURL}/${course.folderName}/${course.courseImg}`}
               alt={course.title}
               className="image-scale-height"
-            />
+            /> </Link>
           </div>
         ) : (
           <ImagePlaceholder size="large" />
