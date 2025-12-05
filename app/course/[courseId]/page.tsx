@@ -10,11 +10,11 @@ import CourseSections from '@/component/CourseSections';
 import CourseResources from '@/component/CourseResources';
 import CourseBookmarks from '@/component/CourseBookmarks';
 import { useAuth } from '@/context/AuthContext';
-import { 
-  htmlToPlainBulletText, 
-  getTextPreview, 
-  shouldShowReadMore, 
-  scrollToSectionWithDelay 
+import {
+  htmlToPlainBulletText,
+  getTextPreview,
+  shouldShowReadMore,
+  scrollToSectionWithDelay
 } from '@/utils/htmlHelper';
 
 export default function CourseDetailPage() {
@@ -25,11 +25,11 @@ export default function CourseDetailPage() {
   const [course, setCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'content' | 'resources' | 'bookmarks' >('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'content' | 'resources' | 'bookmarks'>('overview');
   const [showFullDescription, setShowFullDescription] = useState(false);
   const { token, isAuthenticated, user, setToken, setUser } = useAuth();
   const userId = user?._id;
-  
+
   //const courseImgBaseURL = `http://192.168.1.8:4000/api/video`; // Pick from .env'
   const courseImgBaseURL = process.env.NEXT_PUBLIC_CONTENT_URL || `http://192.168.1.8:4000/api/video`;
 
@@ -81,14 +81,14 @@ export default function CourseDetailPage() {
 
   const getDescriptionPreview = () => {
     if (!course?.courseDescription) return '';
-    
+
     const plainText = htmlToPlainBulletText(course.courseDescription);
     return getTextPreview(plainText, 5);
   };
 
   const getShouldShowReadMore = () => {
     if (!course?.courseDescription) return false;
-    
+
     const plainText = htmlToPlainBulletText(course.courseDescription);
     return shouldShowReadMore(plainText, 5);
   };
@@ -171,13 +171,13 @@ export default function CourseDetailPage() {
                 <div className="mb-4">
                   <div
                     className="text-color-secondary line-height-3 text-base"
-                    style={{ 
+                    style={{
                       whiteSpace: 'pre-line',
                       maxHeight: showFullDescription ? 'none' : '7.5rem',
                       overflow: 'hidden'
                     }}
                   >
-                    {showFullDescription 
+                    {showFullDescription
                       ? htmlToPlainBulletText(course.courseDescription)
                       : getDescriptionPreview()
                     }
@@ -282,7 +282,7 @@ export default function CourseDetailPage() {
           </div>
         )}
 
-        {activeTab === 'bookmarks' && (
+        {/* {activeTab === 'bookmarks' && (
           <div className="card">
             <div className="border-bottom-1 surface-border pb-4 mb-4">
               <h3 className="text-xl font-semibold mb-2">Course Bookmarks</h3>
@@ -291,6 +291,24 @@ export default function CourseDetailPage() {
               </p>
             </div>
             <CourseBookmarks courseId={courseId} />
+          </div>
+        )} */}
+        {activeTab === 'bookmarks' && (
+          <div className="card">
+            <div className="border-bottom-1 surface-border pb-4 mb-4">
+              <h3 className="text-xl font-semibold mb-2">Course Bookmarks</h3>
+              <p className="text-color-secondary m-0">
+                Your saved bookmarks and notes for this course
+              </p>
+            </div>
+            <CourseBookmarks
+              courseId={courseId}
+              onPlayFromBookmark={(timestamp) => {
+                // This would need to be connected to CoursePlayer
+                // You'll need to lift state up or use context
+                console.log('Play from bookmark requested:', timestamp);
+              }}
+            />
           </div>
         )}
       </div>

@@ -3,14 +3,24 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { fetchWithAuth } from '@/utils/fetchWithAuth';
 import { useAuth } from '@/context/AuthContext';
 import { courseService } from '@/services/courseService';
+import { showToast } from '@/component/ToastProvider';
 
-export default function VideoList({ index, handleVideoClick, courseId, userId, activeVideoId }) {
+export default function VideoList({ 
+  index, 
+  handleVideoClick, 
+  courseId, 
+  userId, 
+  activeVideoId,
+  currentTranscriptText = '',
+  currentTranscriptPosition = '00:00',
+  onBookmarkUpdate
+}) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [bookmarks, setBookmarks] = useState([]);
   const { token, user, isAuthenticated } = useAuth();
 
-  console.log('VideoList props - activeVideoId:', activeVideoId); // Debug log
+  console.log('VideoList props - activeVideoId:', activeVideoId);
 
   useEffect(() => {
     const fetchVideos = async () => {
@@ -21,7 +31,7 @@ export default function VideoList({ index, handleVideoClick, courseId, userId, a
         if (!res.ok) throw new Error('Failed to fetch videos');
         const data = await res.json();
         setItems(data);
-        console.log('Videos loaded:', data.length); // Debug log
+        console.log('Videos loaded:', data.length);
       } catch (err) {
         console.error(err);
       } finally {
@@ -64,38 +74,96 @@ export default function VideoList({ index, handleVideoClick, courseId, userId, a
         (b) => b.sectionId === video._id
       );
 
+      // Check if tag with same text already exists
+      const tagAlreadyExists = existing?.tags?.some(tag => 
+        tag.text.trim() === currentTranscriptText.trim() && 
+        currentTranscriptText.trim() !== ''
+      );
+
+      if (tagAlreadyExists) {
+        showToast('info', 'Tag Already Exists', 'This transcript text is already bookmarked');
+        return;
+      }
+
       if (existing) {
+        // UPDATE EXISTING BOOKMARK - Can't delete, only update
+        const updatedTags = [
+          ...(existing.tags || []), 
+          {
+            position: currentTranscriptPosition,
+            text: currentTranscriptText || `Bookmarked at ${currentTranscriptPosition}`
+          }
+        ];
+        
         await fetchWithAuth(`http://192.168.1.8:8000/api/v1/bookmarks/${existing._id}`, {
           method: 'PUT',
-          body: `{"isActive": ${!existing.isActive}, "userId":"${userId}"}`
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ 
+            tags: updatedTags,
+            position: video.index + 1,
+            isActive: true,
+            userId
+          })
         });
 
         setBookmarks(prev =>
           prev.map(b =>
             b._id.toString() === existing._id.toString()
-              ? { ...b, isActive: !b.isActive }
+              ? { 
+                  ...b, 
+                  tags: updatedTags, 
+                  position: video.index + 1,
+                  isActive: true 
+                }
               : b
           )
         );
+        
+        showToast('success', 'Bookmark Updated', `Added tag to existing bookmark for "${video.title}"`);
       } else {
+        // CREATE NEW BOOKMARK
         const payload = {
           userId,
-          courseId: video.courseId,
+          courseId: video.courseId || courseId,
           sectionId: video._id,
           contentId: video._id,
-          title: video.title,
+          title: video.title || 'Untitled Video',
+          position: video.index + 1,
+          tags: [{
+            position: currentTranscriptPosition,
+            text: currentTranscriptText || `Bookmarked at ${currentTranscriptPosition}`
+          }],
           isActive: true,
         };
 
         const res = await fetchWithAuth(`http://192.168.1.8:8000/api/v1/bookmarks`, {
           method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
           body: JSON.stringify(payload),
         });
         const newBookmark = await res.json();
         setBookmarks((prev) => [...prev, newBookmark]);
+        
+        showToast('success', 'Bookmark Created', `New bookmark saved for "${video.title}"`);
       }
+      
+      // Show toast message about bookmark management
+      setTimeout(() => {
+        showToast('info', 'Bookmark Management', 'Bookmarks can be managed at the bookmark page');
+      }, 1500);
+      
+      // Refresh bookmark list via prop callback
+      if (onBookmarkUpdate) {
+        onBookmarkUpdate();
+      }
+      
     } catch (err) {
       console.error('Bookmark toggle failed', err);
+      showToast('error', 'Error', 'Failed to save bookmark. Please try again.');
     }
   };
 
@@ -131,8 +199,6 @@ export default function VideoList({ index, handleVideoClick, courseId, userId, a
             const bookmarked = isBookmarked(video._id);
             const isActive = activeVideoId === video._id;
             
-            //console.log('Video:', video._id, 'isActive:', isActive); // Debug log
-            // TODO - Too Many calls
             return (
               <div
                 key={video._id}

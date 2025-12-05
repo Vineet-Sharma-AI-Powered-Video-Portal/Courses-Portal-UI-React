@@ -3,8 +3,23 @@ import { SectionBookmark } from '@/types/course';
 import { courseService } from '@/services/courseService';
 import { useAuth } from '@/context/AuthContext';
 
+// interface CourseBookmarksProps {
+//   courseId: string;
+// }
+
 interface CourseBookmarksProps {
   courseId: string;
+  onPlayFromBookmark?: (timestamp: string) => void; // Add this prop
+}
+
+interface BookmarkTag {
+  position: string;
+  text: string;
+}
+
+interface SortOption {
+  field: 'position' | 'updatedAt';
+  direction: 'asc' | 'desc';
 }
 
 interface InlineEditFieldProps {
@@ -35,11 +50,9 @@ const InlineEditField = ({ value, onSave, onCancel, placeholder = '', multiline 
     } else if (e.key === 'Escape') {
       onCancel();
     }
-    // Allow Shift+Enter for new lines in multiline mode
   };
 
   const handleSave = () => {
-    // Preserve all whitespace and line breaks
     onSave(editValue);
   };
 
@@ -97,16 +110,21 @@ const InlineEditField = ({ value, onSave, onCancel, placeholder = '', multiline 
   );
 };
 
-export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
+//export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
+export default function CourseBookmarks({ courseId, onPlayFromBookmark }: CourseBookmarksProps) {
   const [bookmarks, setBookmarks] = useState<SectionBookmark[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editField, setEditField] = useState<'title' | 'notes' | null>(null);
-  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
-  // const { user } = useAuth(); // Will Fix Later
+  const [sortOption, setSortOption] = useState<SortOption>({
+    field: 'position',
+    direction: 'asc'
+  });
+
   const { token, isAuthenticated, user, setToken, setUser } = useAuth();
   const userId = user?._id;
+
   useEffect(() => {
     const loadBookmarks = async () => {
       if (!courseId) {
@@ -129,11 +147,21 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
     };
 
     loadBookmarks();
-  }, [courseId]);
+  }, [courseId, userId]);
 
   // Use useMemo to sort bookmarks efficiently
   const sortedBookmarks = useMemo(() => {
     return [...bookmarks].sort((a, b) => {
+      // First sort by position
+      if (sortOption.field === 'position') {
+        const posA = a.position || 0;
+        const posB = b.position || 0;
+        if (posA !== posB) {
+          return sortOption.direction === 'asc' ? posA - posB : posB - posA;
+        }
+      }
+
+      // Then sort by update date
       const getDate = (bookmark: SectionBookmark): Date => {
         const dateStr = typeof bookmark.updatedAt === 'string'
           ? bookmark.updatedAt
@@ -144,16 +172,17 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
       const dateA = getDate(a);
       const dateB = getDate(b);
 
-      if (sortOrder === 'newest') {
-        return dateB.getTime() - dateA.getTime(); // Newest first
-      } else {
-        return dateA.getTime() - dateB.getTime(); // Oldest first
-      }
+      return sortOption.direction === 'asc'
+        ? dateA.getTime() - dateB.getTime()
+        : dateB.getTime() - dateA.getTime();
     });
-  }, [bookmarks, sortOrder]);
+  }, [bookmarks, sortOption]);
 
-  const handleSortToggle = () => {
-    setSortOrder(current => current === 'newest' ? 'oldest' : 'newest');
+  const handleSortToggle = (field: 'position' | 'updatedAt') => {
+    setSortOption(prev => ({
+      field,
+      direction: prev.field === field && prev.direction === 'asc' ? 'desc' : 'asc'
+    }));
   };
 
   const handleEditStart = (bookmarkId: string, field: 'title' | 'notes') => {
@@ -163,7 +192,10 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
 
   const handleEditSave = async (bookmarkId: string, field: 'title' | 'notes', value: string) => {
     try {
-      const updatedBookmark = await courseService.updateBookmark(bookmarkId, { [field]: value,  userId: userId });
+      const updatedBookmark = await courseService.updateBookmark(bookmarkId, {
+        [field]: value,
+        userId: userId
+      });
 
       setBookmarks(prev =>
         prev.map(bookmark =>
@@ -184,7 +216,7 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
     setEditField(null);
   };
 
-  const handleToggleActive = async (bookmarkId: string, currentActive: boolean) => {    
+  const handleToggleActive = async (bookmarkId: string, currentActive: boolean) => {
     try {
       const updatedBookmark = await courseService.toggleBookmarkActive(bookmarkId, !currentActive, userId);
 
@@ -213,13 +245,74 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
     }
   };
 
+  // Add tag delete function
+  const handleDeleteTag = async (bookmarkId: string, tagIndex: number) => {
+    if (!confirm('Are you sure you want to remove this tag?')) {
+      return;
+    }
+
+    try {
+      const bookmark = bookmarks.find(b => b._id === bookmarkId);
+      if (!bookmark) return;
+
+      const updatedTags = [...(bookmark.tags || [])];
+      updatedTags.splice(tagIndex, 1);
+
+      const updatedBookmark = await courseService.updateBookmark(bookmarkId, {
+        tags: updatedTags,
+        userId
+      });
+
+      setBookmarks(prev =>
+        prev.map(b =>
+          b._id === bookmarkId ? updatedBookmark : b
+        )
+      );
+    } catch (err) {
+      console.error('Error deleting tag:', err);
+      setError('Failed to delete tag.');
+    }
+  };
+
+  // Add export function
+  const handleExportBookmarks = () => {
+    const exportData = {
+      exportedAt: new Date().toISOString(),
+      courseId: courseId,
+      totalBookmarks: bookmarks.length,
+      bookmarks: bookmarks.map(bookmark => ({
+        title: bookmark.title,
+        notes: bookmark.notes,
+        position: bookmark.position,
+        tags: bookmark.tags || [],
+        isActive: bookmark.isActive,
+        createdAt: bookmark.createdAt,
+        updatedAt: bookmark.updatedAt
+      }))
+    };
+
+    const dataStr = JSON.stringify(exportData, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(dataBlob);
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `bookmarks-${courseId}-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   const formatDate = (dateString: string | { $date: string }): string => {
     try {
       const date = typeof dateString === 'string' ? dateString : dateString.$date;
       return new Date(date).toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'short',
-        day: 'numeric'
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
       });
     } catch {
       return 'Unknown date';
@@ -264,21 +357,50 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
 
   return (
     <div className="flex flex-column gap-4">
-      {/* Sorting Header */}
+      {/* Header with Export and Sort Options */}
       <div className="flex align-items-center justify-content-between">
         <h4 className="font-semibold text-lg text-900 m-0">
-          Active Bookmarks ({activeCount} of {totalCount})
+          Course Bookmarks ({activeCount} of {totalCount})
         </h4>
-        <button
-          onClick={handleSortToggle}
-          className="p-button p-component p-button-text p-button-plain p-button-sm flex align-items-center gap-2"
-          title={`Sort by date: ${sortOrder === 'newest' ? 'Newest First' : 'Oldest First'}`}
-        >
-          <i className={`pi ${sortOrder === 'newest' ? 'pi-sort-amount-down' : 'pi-sort-amount-up'}`}></i>
-          <span className="text-sm">
-            {sortOrder === 'newest' ? 'Newest First' : 'Oldest First'}
-          </span>
-        </button>
+
+        <div className="flex align-items-center gap-3">
+          {/* Export Button */}
+          <button
+            onClick={handleExportBookmarks}
+            className="p-button p-component p-button-outlined p-button-sm flex align-items-center gap-2"
+            title="Export all bookmarks as JSON"
+          >
+            <i className="pi pi-download"></i>
+            <span>Export</span>
+          </button>
+
+          {/* Sort Options */}
+          <div className="flex align-items-center gap-2">
+            <button
+              onClick={() => handleSortToggle('position')}
+              className={`p-button p-component p-button-text p-button-plain p-button-sm flex align-items-center gap-2 ${sortOption.field === 'position' ? 'text-primary-600' : ''
+                }`}
+            >
+              <i className={`pi ${sortOption.field === 'position'
+                  ? sortOption.direction === 'asc' ? 'pi-sort-amount-up' : 'pi-sort-amount-down'
+                  : 'pi-sort-alt'
+                }`}></i>
+              <span>Position</span>
+            </button>
+
+            <button
+              onClick={() => handleSortToggle('updatedAt')}
+              className={`p-button p-component p-button-text p-button-plain p-button-sm flex align-items-center gap-2 ${sortOption.field === 'updatedAt' ? 'text-primary-600' : ''
+                }`}
+            >
+              <i className={`pi ${sortOption.field === 'updatedAt'
+                  ? sortOption.direction === 'asc' ? 'pi-sort-amount-up' : 'pi-sort-amount-down'
+                  : 'pi-sort-alt'
+                }`}></i>
+              <span>Date</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* All Bookmarks in single list - using sortedBookmarks */}
@@ -294,6 +416,7 @@ export default function CourseBookmarks({ courseId }: CourseBookmarksProps) {
             onEditCancel={handleEditCancel}
             onToggleActive={handleToggleActive}
             onDelete={handleDelete}
+            onDeleteTag={handleDeleteTag}
             formatDate={formatDate}
           />
         ))}
@@ -311,6 +434,7 @@ interface BookmarkCardProps {
   onEditCancel: () => void;
   onToggleActive: (bookmarkId: string, currentActive: boolean) => void;
   onDelete: (bookmarkId: string) => void;
+  onDeleteTag: (bookmarkId: string, tagIndex: number) => void;
   formatDate: (date: string | { $date: string }) => string;
 }
 
@@ -323,12 +447,45 @@ const BookmarkCard = ({
   onEditCancel,
   onToggleActive,
   onDelete,
+  onDeleteTag,
   formatDate
 }: BookmarkCardProps) => {
+
+  // // Update the BookmarkCard component's handlePlayFromTag function
+  // const handlePlayFromTag = (position: string) => {
+  //   // Extract timestamp from the position string (e.g., "00:41" from "[00:41] - text")
+  //   const timestamp = position.match(/\[(.*?)\]/)?.[1] || position;
+
+  //   if (onPlayFromBookmark) {
+  //     // Call parent function to handle playback
+  //     onPlayFromBookmark(timestamp);
+  //   } else {
+  //     console.log('Play from bookmark timestamp:', timestamp);
+  //     // You can add navigation logic here if no parent callback
+  //   }
+  // };
+
+  // Update the BookmarkCard component's handlePlayFromTag function:
+
+  const handlePlayFromTag = (position: string) => {
+    // Extract timestamp from the position string (e.g., "00:41" from "[00:41] - text")
+    const timestamp = position.match(/\[(.*?)\]/)?.[1] || position;
+
+    // Check if callback exists
+    if (onPlayFromBookmark) {
+      // Call parent function to handle playback
+      onPlayFromBookmark(timestamp);
+    } else {
+      console.log('Play from bookmark requested (no callback):', timestamp);
+      // Show a toast or message to user
+      showToast('info', 'Play Bookmark', `Would play from timestamp ${timestamp}. Connect to video player to enable this feature.`);
+    }
+  };
+
   return (
     <div className={`border-round border-1 surface-border p-4 transition-all transition-duration-200 ${bookmark.isActive ? 'bg-white' : 'bg-gray-50 opacity-60'
       }`}>
-      {/* Header - Modified layout */}
+      {/* Header */}
       <div className="flex align-items-center justify-content-between mb-3">
         <div className="flex align-items-center gap-3 flex-1">
           {/* Bookmark icon - YELLOW only for active bookmarks */}
@@ -361,7 +518,8 @@ const BookmarkCard = ({
                 <div className="flex align-items-center gap-1 text-xs text-color-secondary">
                   <i className="pi pi-calendar text-xs"></i>
                   <span>{formatDate(bookmark.createdAt)}</span>
-                  <strong>Last Update : </strong> <span>{formatDate(bookmark.updatedAt)}</span>
+                  <span className="mx-1">•</span>
+                  <span>Last Update: {formatDate(bookmark.updatedAt)}</span>
                 </div>
 
                 {/* Edit pencil icon */}
@@ -398,8 +556,6 @@ const BookmarkCard = ({
         </div>
       </div>
 
-{/* In the BookmarkCard component, update the notes display section: */}
-
       {/* Notes Section */}
       <div className="mb-3">
         <div className="text-sm text-color-secondary mb-1">Notes</div>
@@ -420,7 +576,6 @@ const BookmarkCard = ({
             style={{ lineHeight: '1.5' }}
           >
             {bookmark.notes ? (
-              // Render with preserved line breaks
               bookmark.notes.split('\n').map((line, index) => (
                 <div key={index}>
                   {line}
@@ -435,21 +590,65 @@ const BookmarkCard = ({
         )}
       </div>
 
-      {/* Tags */}
+      {/* Tags Section as List (like Notes) - UPDATED FORMAT */}
       {bookmark.tags && bookmark.tags.length > 0 && (
         <div className="mt-3">
-          <div className="flex flex-wrap gap-1">
+          <div className="text-sm text-color-secondary mb-2">Tags</div>
+          <div className="flex flex-column gap-2 ml-3"> {/* Left indent */}
             {bookmark.tags.map((tag, index) => (
-              <span
+              <div
                 key={index}
-                className="bg-primary-100 text-primary-700 text-xs px-2 py-1 border-round"
+                className="flex align-items-start gap-2 p-2 border-round hover:surface-100 transition-all transition-duration-150"
               >
-                {tag}
-              </span>
+                {/* Play Icon (small round) */}
+                <button
+                  onClick={() => handlePlayFromTag(tag.position)}
+                  className="p-button p-component p-button-rounded p-button-text p-button-plain p-button-sm text-primary-600 hover:text-primary-800 flex-shrink-0 mt-1"
+                  title={`Play from ${tag.position}`}
+                >
+                  <i className="pi pi-play text-xs"></i>
+                </button>
+
+                <div className="flex-1 min-w-0">
+                  {/* NEW FORMAT: [00:41] - text */}
+                  <div className="text-sm text-900 whitespace-pre-wrap">
+                    <span className="font-medium text-primary-700">[{tag.position}]</span>
+                    {tag.text ? ` - ${tag.text}` : ''}
+                  </div>
+
+                  {/* OLD FORMAT - KEPT AS COMMENT FOR ROLLBACK
+                  <div className="flex align-items-center gap-2 mb-1">
+                    <span className="text-xs font-medium text-primary-700 bg-primary-100 px-2 py-1 border-round">
+                      {tag.position}
+                    </span>
+                  </div>
+                  <div className="text-sm text-900 whitespace-pre-wrap">
+                    {tag.text}
+                  </div>
+                  */}
+                </div>
+
+                {/* Delete Icon */}
+                <button
+                  onClick={() => onDeleteTag(bookmark._id, index)}
+                  className="p-button p-component p-button-text p-button-plain p-button-sm text-red-500 hover:text-red-700 flex-shrink-0 mt-1"
+                  title="Remove tag"
+                >
+                  <i className="pi pi-times text-xs"></i>
+                </button>
+              </div>
             ))}
           </div>
         </div>
       )}
     </div>
   );
+};
+
+// Helper function to show toast
+function showToast(severity: 'success' | 'info' | 'warn' | 'error', summary: string, detail: string) {
+  const event = new CustomEvent('show-toast', {
+    detail: { severity, summary, detail }
+  });
+  window.dispatchEvent(event);
 }

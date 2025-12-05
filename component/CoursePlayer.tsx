@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import ReactPlayer from 'react-player';
 import { Button } from 'primereact/button';
 import VideoList from './VideoList';
@@ -8,8 +8,7 @@ import { courseService } from '@/services/courseService';
 import { fetchWithAuth } from '@/utils/fetchWithAuth';
 import { useAuth } from '@/context/AuthContext';
 
-export default function CoursePlayer({ course, userId, courseId}) {
-  const [index, setIndex] = useState(0);
+export default function CoursePlayer({ course, userId, courseId }) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -19,6 +18,15 @@ export default function CoursePlayer({ course, userId, courseId}) {
   const [active, setActive] = useState({});
   const [videos, setVideos] = useState([]);
   const [firstVideoLoaded, setFirstVideoLoaded] = useState(false);
+  
+  // For bookmarking
+  const [currentTranscriptText, setCurrentTranscriptText] = useState('');
+  const [currentTranscriptPosition, setCurrentTranscriptPosition] = useState('00:00');
+  const [parsedTranscript, setParsedTranscript] = useState([]);
+  
+  // For auto-play and bookmark refresh
+  const [bookmarksUpdated, setBookmarksUpdated] = useState(0);
+  const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
   
   // Progress tracking refs
   const lastSaveTimeRef = useRef(0);
@@ -35,27 +43,123 @@ export default function CoursePlayer({ course, userId, courseId}) {
   // Load videos when component mounts
   useEffect(() => {
     const loadVideosForAutoPlay = async () => {
-      if (!active._id) {
-        try {
-          const res = await fetchWithAuth(`http://192.168.1.8:8000/api/v1/courses/${courseId}/contents`);
-          
-          if (!res.ok) throw new Error('Failed to fetch videos');
-          const data = await res.json();
-          setVideos(data);
-          
-          if (data.length > 0) {
-            const firstVideo = data[0];
-            setActive(firstVideo);
-            setFirstVideoLoaded(true);
-          }
-        } catch (err) {
-          console.error('Error loading videos for auto-play:', err);
+      try {
+        const res = await fetchWithAuth(`http://192.168.1.8:8000/api/v1/courses/${courseId}/contents`);
+        
+        if (!res.ok) throw new Error('Failed to fetch videos');
+        const data = await res.json();
+        setVideos(data);
+        
+        if (data.length > 0 && !active._id) {
+          const firstVideo = data[0];
+          setActive(firstVideo);
+          setCurrentVideoIndex(0);
+          setFirstVideoLoaded(true);
         }
+      } catch (err) {
+        console.error('Error loading videos for auto-play:', err);
       }
     };
 
     loadVideosForAutoPlay();
-  }, [courseId, userId, active._id]);
+  }, [courseId, userId]);
+
+  // Load transcript for current video
+  useEffect(() => {
+    const loadTranscript = async () => {
+      if (!active._id) return;
+
+      try {
+        const res = await fetchWithAuth(
+          `http://192.168.1.8:8000/api/v1/course-contents/${active._id}`,
+          {
+            method: 'GET',
+            headers: {
+              'Custom-Header': 'my_custom_value',
+            },
+          }
+        );
+        
+        if (res.ok) {
+          const data = await res.json();
+          const transcriptText = data.lessonTranscript || '';
+          
+          // Parse VTT transcript
+          const parsed = parseVTT(transcriptText);
+          setParsedTranscript(parsed);
+          
+          // Update current transcript chunk
+          updateCurrentTranscriptChunk(currentTime, parsed);
+        }
+      } catch (err) {
+        console.error('Error fetching transcript', err);
+        setParsedTranscript([]);
+      }
+    };
+
+    loadTranscript();
+  }, [active._id, token]);
+
+  // Parse VTT format transcript
+  const parseVTT = (text) => {
+    if (!text) return [];
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+    const entries = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].includes('-->')) {
+        const [start, end] = lines[i].split('-->').map((t) => t.trim());
+        const caption = lines[i + 1] || '';
+        entries.push({ start: toSeconds(start), end: toSeconds(end), text: caption });
+      }
+    }
+    return entries;
+  };
+
+  const toSeconds = (time) => {
+    const parts = time.split(':').map(parseFloat);
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    return parts[0] * 60 + (parts[1] || 0);
+  };
+
+  const formatTimestamp = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  };
+
+  // Convert timestamp to seconds for seeking
+  const timestampToSeconds = (timestamp) => {
+    const [mins, secs] = timestamp.split(':').map(Number);
+    return mins * 60 + secs;
+  };
+
+  // Update current transcript chunk
+  const updateCurrentTranscriptChunk = (time, transcript = parsedTranscript) => {
+    if (!transcript.length) {
+      setCurrentTranscriptText('');
+      setCurrentTranscriptPosition(formatTimestamp(time));
+      return;
+    }
+
+    const currentEntry = transcript.find(entry => 
+      time >= entry.start && time <= entry.end
+    );
+
+    if (currentEntry) {
+      setCurrentTranscriptText(currentEntry.text);
+      setCurrentTranscriptPosition(formatTimestamp(currentEntry.start));
+    } else {
+      const previousEntries = transcript.filter(entry => entry.end < time);
+      if (previousEntries.length > 0) {
+        const latestEntry = previousEntries[previousEntries.length - 1];
+        setCurrentTranscriptText(latestEntry.text);
+        setCurrentTranscriptPosition(formatTimestamp(latestEntry.start));
+      } else {
+        setCurrentTranscriptText('');
+        setCurrentTranscriptPosition(formatTimestamp(time));
+      }
+    }
+  };
 
   // Auto-play first video when ready
   useEffect(() => {
@@ -67,6 +171,13 @@ export default function CoursePlayer({ course, userId, courseId}) {
       return () => clearTimeout(timer);
     }
   }, [firstVideoLoaded, active._id]);
+
+  // Update transcript as video plays
+  useEffect(() => {
+    if (playing && parsedTranscript.length > 0) {
+      updateCurrentTranscriptChunk(currentTime);
+    }
+  }, [currentTime, playing]);
 
   // Save progress to continueWatching collection
   const saveProgress = async () => {
@@ -88,12 +199,10 @@ export default function CoursePlayer({ course, userId, courseId}) {
         courseId,
         sectionId: active.sectionId || active._id,
         contentId: active._id,
-        // Required fields from ContinueWatching type
         courseTitle: course?.title || active.courseTitle || 'Unknown Course',
         sectionTitle: active.section || 'Unknown Section',
         videoTitle: active.title || active.videoFilename || 'Untitled Video',
         videoFile: active.videoFilename || '',
-        // Original fields
         title: active.videoFilename || active.title || 'Untitled Video',
         description: active.description || `Video from ${course?.title || 'Unknown Course'}`,
         thumbnail: active.thumbnail || course?.courseImg || '',
@@ -108,15 +217,13 @@ export default function CoursePlayer({ course, userId, courseId}) {
           browser: typeof window !== 'undefined' ? getBrowserName() : 'Unknown',
           deviceType: getDeviceType(),
           userAgent: typeof window !== 'undefined' ? window.navigator.userAgent : 'Unknown',
-          ipAddress: '127.0.0.1', // This would typically come from your backend
+          ipAddress: '127.0.0.1',
           isMobile: /iPhone|iPad|iPod|Android/i.test(typeof window !== 'undefined' ? window.navigator.userAgent : ''),
           isTablet: /iPad|Android/i.test(typeof window !== 'undefined' ? window.navigator.userAgent : '') && !/Mobile/i.test(typeof window !== 'undefined' ? window.navigator.userAgent : ''),
           isDesktop: !/iPhone|iPad|iPod|Android/i.test(typeof window !== 'undefined' ? window.navigator.userAgent : '')
         }
       };
 
-      //console.log('Saving progress at:', Math.floor(currentTime), 'seconds');
-      //console.log('Progress data:', progressData);
       await courseService.updateContinueWatchingProgress(progressData);
       lastSaveTimeRef.current = now;
       
@@ -165,6 +272,10 @@ export default function CoursePlayer({ course, userId, courseId}) {
     // Save progress for current video before switching
     await saveProgress();
     
+    // Find the index of the clicked video
+    const newIndex = videos.findIndex(v => v._id === video._id);
+    setCurrentVideoIndex(newIndex);
+    
     setActive(video);
     setCurrentTime(0);
     lastSaveTimeRef.current = 0; // Reset timer for new video
@@ -176,6 +287,27 @@ export default function CoursePlayer({ course, userId, courseId}) {
     if (playerRef.current) {
       playerRef.current.seekTo(time, 'seconds');
       setCurrentTime(time);
+      updateCurrentTranscriptChunk(time);
+    }
+  };
+
+  // Handle play from bookmark tag (timestamp like "00:41")
+  const handlePlayFromBookmark = (timestamp) => {
+    if (!playerRef.current) return;
+    
+    try {
+      // Convert timestamp like "00:41" to seconds
+      const seconds = timestampToSeconds(timestamp);
+      playerRef.current.seekTo(seconds, 'seconds');
+      setCurrentTime(seconds);
+      setPlaying(true);
+      
+      // Update transcript chunk
+      updateCurrentTranscriptChunk(seconds);
+      
+      console.log(`Playing from bookmark timestamp: ${timestamp} (${seconds}s)`);
+    } catch (error) {
+      console.error('Error seeking to bookmark timestamp:', error);
     }
   };
 
@@ -183,12 +315,35 @@ export default function CoursePlayer({ course, userId, courseId}) {
     setPlaying(!playing);
   };
 
+  // Auto-play next video when current ends
+  const handleVideoEnd = useCallback(() => {
+    saveProgress();
+    
+    // Check if there's a next video
+    if (currentVideoIndex < videos.length - 1) {
+      const nextVideo = videos[currentVideoIndex + 1];
+      console.log('Auto-playing next video:', nextVideo.title);
+      
+      // Small delay before switching
+      setTimeout(() => {
+        setCurrentVideoIndex(currentVideoIndex + 1);
+        setActive(nextVideo);
+        setCurrentTime(0);
+        lastSaveTimeRef.current = 0;
+        setPlaying(true);
+        setFirstVideoLoaded(false);
+      }, 1000); // 1 second delay
+    } else {
+      console.log('No more videos to auto-play');
+    }
+  }, [currentVideoIndex, videos, saveProgress]);
+
   // Save progress when video ends
   useEffect(() => {
     if (duration > 0 && currentTime >= duration * 0.95) {
-      saveProgress();
+      handleVideoEnd();
     }
-  }, [currentTime, duration]);
+  }, [currentTime, duration, handleVideoEnd]);
 
   // Save progress on unmount
   useEffect(() => {
@@ -196,6 +351,13 @@ export default function CoursePlayer({ course, userId, courseId}) {
       saveProgress();
     };
   }, []);
+
+  // Handler for bookmark updates from VideoList
+  const handleBookmarkUpdate = () => {
+    // Increment counter to trigger CourseBookmarks refresh
+    setBookmarksUpdated(prev => prev + 1);
+    console.log('Bookmark updated, triggering refresh');
+  };
 
   const SIDEBAR_PERCENT = '30%';
   const SIDEBAR_MAX_WIDTH = 420;
@@ -220,10 +382,10 @@ export default function CoursePlayer({ course, userId, courseId}) {
       }}>
         <div>Progress: {duration > 0 ? Math.round((currentTime / duration) * 100) : 0}%</div>
         <div style={{ fontSize: 10, opacity: 0.8 }}>
-          Last Saved: {lastSaveTimeRef.current > 0 ? `${Math.floor(timeSinceLastSave / 1000)}s ago` : 'Never'}
+          Video: {currentVideoIndex + 1} of {videos.length}
         </div>
         <div style={{ fontSize: 10, opacity: 0.8 }}>
-          Next Save: {playing ? `${secondsUntilNextSave}s` : 'Paused'}
+          Time: {formatTimestamp(currentTime)} / {formatTimestamp(duration)}
         </div>
       </div>
     );
@@ -246,7 +408,7 @@ export default function CoursePlayer({ course, userId, courseId}) {
         {active.section} <br /> {active.videoFilename || active.title}
         {duration > 0 && (
           <span style={{ fontSize: 14, fontWeight: 400, color: '#666', marginLeft: 8 }}>
-            ({Math.floor(currentTime)}s / {Math.floor(duration)}s)
+            ({formatTimestamp(currentTime)} / {formatTimestamp(duration)})
           </span>
         )}
       </div>
@@ -266,6 +428,7 @@ export default function CoursePlayer({ course, userId, courseId}) {
             onEnded={() => {
               setCurrentTime(duration);
               saveProgress();
+              handleVideoEnd();
             }}
             onReady={() => {
               if (firstVideoLoaded && !playing) {
@@ -370,11 +533,15 @@ export default function CoursePlayer({ course, userId, courseId}) {
               <div style={{ flex: 1, overflow: 'auto', padding: 10 }}>
                 {activeTab === 'videos' && (
                   <VideoList
-                    index={index}
+                    index={currentVideoIndex}
                     handleVideoClick={handleVideoClick}
                     courseId={courseId}
                     userId={userId}
                     activeVideoId={active._id}
+                    currentTranscriptText={currentTranscriptText}
+                    currentTranscriptPosition={currentTranscriptPosition}
+                    onBookmarkUpdate={handleBookmarkUpdate}
+                    videos={videos}
                   />
                 )}
 
