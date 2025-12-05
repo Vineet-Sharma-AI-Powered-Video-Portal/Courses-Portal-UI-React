@@ -145,13 +145,19 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     loadBookmarks();
   }, [loadBookmarks]);
 
-  // Subscribe to bookmark events - FIXED VERSION
+  // Reload when bookmarksUpdated prop changes
+  useEffect(() => {
+    if (bookmarksUpdated > 0) {
+      loadBookmarks();
+    }
+  }, [bookmarksUpdated, loadBookmarks]);
+
+  // Subscribe to bookmark events
   useEffect(() => {
     console.log('CourseBookmarks: Setting up event listeners for course:', courseId);
     
     const unsubscribeAdded = bookmarkEventBus.subscribe('bookmark-added', (event, data) => {
       console.log('Bookmark added event received:', data);
-      // Only refresh if this bookmark is for our course
       if (data.courseId === courseId) {
         loadBookmarks();
       }
@@ -159,7 +165,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
 
     const unsubscribeUpdated = bookmarkEventBus.subscribe('bookmark-updated', (event, data) => {
       console.log('Bookmark updated event received:', data);
-      // Only refresh if this bookmark is for our course
       if (data.courseId === courseId) {
         loadBookmarks();
       }
@@ -167,7 +172,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
 
     const unsubscribeDeleted = bookmarkEventBus.subscribe('bookmark-deleted', (event, data) => {
       console.log('Bookmark deleted event received:', data);
-      // Only refresh if this bookmark is for our course
       if (data.courseId === courseId) {
         loadBookmarks();
       }
@@ -178,12 +182,11 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
       unsubscribeUpdated();
       unsubscribeDeleted();
     };
-  }, [courseId, loadBookmarks]); // Add loadBookmarks to dependencies
+  }, [courseId, loadBookmarks]);
 
   // Use useMemo to sort bookmarks efficiently
   const sortedBookmarks = useMemo(() => {
     return [...bookmarks].sort((a, b) => {
-      // First sort by position
       if (sortOption.field === 'position') {
         const posA = a.position || 0;
         const posB = b.position || 0;
@@ -192,7 +195,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
         }
       }
 
-      // Then sort by update date
       const getDate = (bookmark: SectionBookmark): Date => {
         const dateStr = typeof bookmark.updatedAt === 'string'
           ? bookmark.updatedAt
@@ -234,7 +236,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
         )
       );
 
-      // Emit update event
       bookmarkEventBus.emit('bookmark-updated', {
         courseId,
         bookmarkId,
@@ -265,7 +266,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
         )
       );
 
-      // Emit update event
       bookmarkEventBus.emit('bookmark-updated', {
         courseId,
         bookmarkId,
@@ -287,7 +287,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
       await courseService.deleteBookmark(bookmarkId);
       setBookmarks(prev => prev.filter(bookmark => bookmark._id !== bookmarkId));
       
-      // Emit delete event
       bookmarkEventBus.emit('bookmark-deleted', {
         courseId,
         bookmarkId,
@@ -322,7 +321,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
         )
       );
       
-      // Emit update event
       bookmarkEventBus.emit('bookmark-updated', {
         courseId,
         bookmarkId,
@@ -335,26 +333,43 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     }
   };
 
-  const handlePlayFromTag = (position: string) => {
+  const handlePlayFromTag = (bookmark: SectionBookmark, tag: BookmarkTag) => {
     // Extract timestamp from the position string (e.g., "00:41" from "[00:41] - text")
-    const timestamp = position.match(/\[(.*?)\]/)?.[1] || position;
+    const timestamp = tag.position.match(/\[(.*?)\]/)?.[1] || tag.position;
 
     // Mark as active for visual feedback
-    setActiveBookmarkId(position);
+    setActiveBookmarkId(tag.position);
 
-    // Emit event for CoursePlayer to handle
+    // NEW: Emit event to set title and section
+    bookmarkEventBus.emit('set-video-details', {
+      courseId,
+      bookmarkId: bookmark._id,
+      title: bookmark.title,
+      sectionId: bookmark.sectionId,
+      contentId: bookmark.contentId,
+      position: bookmark.position,
+      bookmarkTitle: bookmark.title
+    });
+
+    // NEW: Emit event to set active video in VideoList
+    bookmarkEventBus.emit('set-active-video', {
+      courseId,
+      contentId: bookmark.contentId,
+      sectionId: bookmark.sectionId
+    });
+
+    // Emit event for CoursePlayer to play from bookmark
     bookmarkEventBus.emit('play-from-bookmark', {
       courseId,
       timestamp,
-      position,
-      action: 'play'
+      position: tag.position,
+      action: 'play',
+      contentId: bookmark.contentId
     });
 
     if (onPlayFromBookmark) {
-      // Call parent function to handle playback (legacy support)
       onPlayFromBookmark(timestamp);
     } else {
-      // Show a toast or message to user
       const event = new CustomEvent('show-toast', {
         detail: {
           severity: 'info',
@@ -438,7 +453,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     }
   };
 
-  // Calculate counts from sorted bookmarks
   const activeCount = sortedBookmarks.filter(bookmark => bookmark.isActive).length;
   const totalCount = sortedBookmarks.length;
 
@@ -483,7 +497,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
         </h4>
 
         <div className="flex align-items-center gap-3">
-          {/* Export Button */}
           <button
             onClick={handleExportBookmarks}
             className="p-button p-component p-button-outlined p-button-sm flex align-items-center gap-2"
@@ -493,7 +506,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
             <span>Export</span>
           </button>
 
-          {/* Sort Options */}
           <div className="flex align-items-center gap-2">
             <button
               onClick={() => handleSortToggle('position')}
@@ -522,7 +534,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
         </div>
       </div>
 
-      {/* All Bookmarks in single list - using sortedBookmarks */}
       <div className="flex flex-column gap-3">
         {sortedBookmarks.map((bookmark) => (
           <BookmarkCard
@@ -536,7 +547,7 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
             onToggleActive={handleToggleActive}
             onDelete={handleDelete}
             onDeleteTag={handleDeleteTag}
-            onPlayFromTag={handlePlayFromTag}
+            onPlayFromTag={(tag) => handlePlayFromTag(bookmark, tag)}
             formatDate={formatDate}
             activeBookmarkId={activeBookmarkId}
             expandedTags={expandedTags}
@@ -558,7 +569,7 @@ interface BookmarkCardProps {
   onToggleActive: (bookmarkId: string, currentActive: boolean) => void;
   onDelete: (bookmarkId: string) => void;
   onDeleteTag: (bookmarkId: string, tagIndex: number) => void;
-  onPlayFromTag: (position: string) => void;
+  onPlayFromTag: (tag: BookmarkTag) => void;
   formatDate: (date: string | { $date: string }) => string;
   activeBookmarkId: string | null;
   expandedTags: Set<string>;
@@ -590,14 +601,12 @@ const BookmarkCard = ({
       {/* Header */}
       <div className="flex align-items-center justify-content-between mb-3">
         <div className="flex align-items-center gap-3 flex-1">
-          {/* Bookmark icon - YELLOW only for active bookmarks */}
           <i
             className={`pi pi-bookmark text-xl ${bookmark.isActive ? 'text-yellow-500' : 'text-color-secondary'
               }`}
             title={bookmark.isActive ? 'Active bookmark' : 'Inactive bookmark'}
           ></i>
 
-          {/* Title section with inline editing */}
           <div className="flex-1">
             {isEditing && editField === 'title' ? (
               <InlineEditField
@@ -616,7 +625,6 @@ const BookmarkCard = ({
                   {bookmark.title}
                 </div>
 
-                {/* Create Datetime with calendar icon */}
                 <div className="flex align-items-center gap-1 text-xs text-color-secondary">
                   <i className="pi pi-calendar text-xs"></i>
                   <span>{formatDate(bookmark.createdAt)}</span>
@@ -624,7 +632,6 @@ const BookmarkCard = ({
                   <span>Last Update: {formatDate(bookmark.updatedAt)}</span>
                 </div>
 
-                {/* Edit pencil icon */}
                 <i
                   className="pi pi-pencil text-xs text-color-secondary cursor-pointer hover:text-primary-600"
                   onClick={() => onEditStart(bookmark._id, 'title')}
@@ -635,9 +642,7 @@ const BookmarkCard = ({
           </div>
         </div>
 
-        {/* Action buttons - Delete and Toggle Active */}
         <div className="flex align-items-center gap-1">
-          {/* Toggle Active/Inactive */}
           <button
             onClick={() => onToggleActive(bookmark._id, bookmark.isActive)}
             className={`p-button p-component p-button-text p-button-plain p-button-sm ${bookmark.isActive ? 'text-green-500' : 'text-color-secondary'
@@ -647,7 +652,6 @@ const BookmarkCard = ({
             <i className={`pi ${bookmark.isActive ? 'pi-eye' : 'pi-eye-slash'}`}></i>
           </button>
 
-          {/* Delete */}
           <button
             onClick={() => onDelete(bookmark._id)}
             className="p-button p-component p-button-text p-button-plain p-button-sm text-red-500 hover:text-red-700"
@@ -658,7 +662,6 @@ const BookmarkCard = ({
         </div>
       </div>
 
-      {/* Notes Section */}
       <div className="mb-3">
         <div className="text-sm text-color-secondary mb-1">Notes</div>
         {isEditing && editField === 'notes' ? (
@@ -692,7 +695,6 @@ const BookmarkCard = ({
         )}
       </div>
 
-      {/* Tags Section - Expand/Collapse with Count */}
       {tagsCount > 0 && (
         <div className="mt-3">
           <div 
@@ -720,10 +722,9 @@ const BookmarkCard = ({
                         : 'hover:surface-100'
                       }`}
                   >
-                    {/* Play Icon - Round and top-aligned */}
                     <div className="flex-shrink-0 mt-1">
                       <button
-                        onClick={() => onPlayFromTag(tag.position)}
+                        onClick={() => onPlayFromTag(tag)}
                         className={`p-button p-component p-button-rounded p-button-text p-button-plain w-8 h-8 flex align-items-center justify-content-center ${isActive
                             ? 'text-primary-800 bg-primary-200 animate-pulse'
                             : 'text-primary-600 hover:text-primary-800 hover:bg-primary-100'
@@ -736,7 +737,6 @@ const BookmarkCard = ({
                     </div>
 
                     <div className="flex-1 min-w-0">
-                      {/* NEW FORMAT: [00:41] - text */}
                       <div className={`text-sm whitespace-pre-wrap ${isActive ? 'text-primary-800 font-medium' : 'text-900'
                         }`}>
                         <span className="font-medium text-primary-700">[{tag.position}]</span>
@@ -744,7 +744,6 @@ const BookmarkCard = ({
                       </div>
                     </div>
 
-                    {/* Delete Icon */}
                     <button
                       onClick={() => onDeleteTag(bookmark._id, index)}
                       className="p-button p-component p-button-text p-button-plain p-button-sm text-red-500 hover:text-red-700 flex-shrink-0 mt-1"

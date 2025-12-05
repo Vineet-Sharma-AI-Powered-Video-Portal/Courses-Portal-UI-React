@@ -46,11 +46,26 @@ class BookmarkEventBus {
       this.subscribers.clear();
     }
   }
+
+  // New helper methods for debugging
+  getAllEvents(): string[] {
+    return Array.from(this.subscribers.keys());
+  }
+
+  getListenerCount(event: string): number {
+    return this.subscribers.get(event)?.length || 0;
+  }
 }
 
 export const bookmarkEventBus = new BookmarkEventBus();
 
 // Make it globally available for debugging
+declare global {
+  interface Window {
+    BookmarkEventBus: BookmarkEventBus;
+  }
+}
+
 if (typeof window !== 'undefined') {
   window.BookmarkEventBus = bookmarkEventBus;
 }

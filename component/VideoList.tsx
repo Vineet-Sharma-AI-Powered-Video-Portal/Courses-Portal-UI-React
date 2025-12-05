@@ -14,39 +14,46 @@ export default function VideoList({
   activeVideoId,
   currentTranscriptText = '',
   currentTranscriptPosition = '00:00',
-  onBookmarkUpdate
+  onBookmarkUpdate,
+  videos
 }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [bookmarks, setBookmarks] = useState([]);
   const { token, user, isAuthenticated } = useAuth();
+  const [activeVideo, setActiveVideo] = useState(activeVideoId);
 
-  // Log only when activeVideoId changes, not on every render
+  // Update active video when prop changes
   useEffect(() => {
-    if (activeVideoId) {
-      console.log('VideoList: activeVideoId updated:', activeVideoId);
-    }
+    setActiveVideo(activeVideoId);
   }, [activeVideoId]);
 
   useEffect(() => {
-    const fetchVideos = async () => {
-      setLoading(true);
-      try {
-        const res = await fetchWithAuth(`http://192.168.1.8:8000/api/v1/courses/${courseId}/contents`);
-        
-        if (!res.ok) throw new Error('Failed to fetch videos');
-        const data = await res.json();
-        setItems(data);
-        console.log('Videos loaded:', data.length);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
+    // If videos are passed as prop, use them
+    if (videos && videos.length > 0) {
+      setItems(videos);
+      setLoading(false);
+    } else {
+      // Otherwise fetch them
+      const fetchVideos = async () => {
+        setLoading(true);
+        try {
+          const res = await fetchWithAuth(`http://192.168.1.8:8000/api/v1/courses/${courseId}/contents`);
+          
+          if (!res.ok) throw new Error('Failed to fetch videos');
+          const data = await res.json();
+          setItems(data);
+          console.log('Videos loaded:', data.length);
+        } catch (err) {
+          console.error(err);
+        } finally {
+          setLoading(false);
+        }
+      };
 
-    fetchVideos();
-  }, [courseId, token]);
+      fetchVideos();
+    }
+  }, [courseId, token, videos]);
 
   useEffect(() => {
     const loadBookmarks = async () => {
@@ -66,6 +73,30 @@ export default function VideoList({
     loadBookmarks();
   }, [courseId, userId, token]);
 
+  // NEW: Listen for set-active-video events
+  useEffect(() => {
+    const handleSetActiveVideo = (event, data) => {
+      console.log('VideoList: Received set-active-video event:', data);
+      
+      if (data.courseId === courseId && data.contentId) {
+        // Update the active video state
+        setActiveVideo(data.contentId);
+        
+        // Find and highlight the video in the list
+        const videoElement = document.querySelector(`[data-video-id="${data.contentId}"]`);
+        if (videoElement) {
+          videoElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    };
+    
+    const unsubscribe = bookmarkEventBus.subscribe('set-active-video', handleSetActiveVideo);
+    
+    return () => {
+      unsubscribe();
+    };
+  }, [courseId]);
+
   const isBookmarked = (contentId) =>
     bookmarks.some((b) => b.contentId === contentId && b.isActive);
 
@@ -80,7 +111,6 @@ export default function VideoList({
         (b) => b.sectionId === video._id
       );
 
-      // Check if tag with same text already exists
       const tagAlreadyExists = existing?.tags?.some(tag => 
         tag.text.trim() === currentTranscriptText.trim() && 
         currentTranscriptText.trim() !== ''
@@ -95,7 +125,6 @@ export default function VideoList({
       let eventType: 'bookmark-added' | 'bookmark-updated' = 'bookmark-added';
 
       if (existing) {
-        // UPDATE EXISTING BOOKMARK - Can't delete, only update
         const updatedTags = [
           ...(existing.tags || []), 
           {
@@ -136,7 +165,6 @@ export default function VideoList({
         
         showToast('success', 'Bookmark Updated', `Added tag to existing bookmark for "${video.title}"`);
       } else {
-        // CREATE NEW BOOKMARK
         const payload = {
           userId,
           courseId: video.courseId || courseId,
@@ -167,17 +195,14 @@ export default function VideoList({
         showToast('success', 'Bookmark Created', `New bookmark saved for "${video.title}"`);
       }
       
-      // EMIT BOOKMARK EVENT
       if (bookmarkEventData) {
         bookmarkEventBus.emit(eventType, bookmarkEventData);
       }
       
-      // Show toast message about bookmark management
       setTimeout(() => {
         showToast('info', 'Bookmark Management', 'Bookmarks can be managed at the bookmark page');
       }, 1500);
       
-      // Refresh bookmark list via prop callback
       if (onBookmarkUpdate) {
         onBookmarkUpdate();
       }
@@ -218,11 +243,12 @@ export default function VideoList({
           </h4>
           {grouped[section].map((video) => {
             const bookmarked = isBookmarked(video._id);
-            const isActive = activeVideoId === video._id;
+            const isActive = activeVideo === video._id;
             
             return (
               <div
                 key={video._id}
+                data-video-id={video._id} // Add data attribute for easy selection
                 style={{
                   padding: '8px 10px',
                   marginBottom: 8,
@@ -235,6 +261,7 @@ export default function VideoList({
                   color: isActive ? '#003366' : '#0b63b7',
                   borderRadius: 6,
                   border: isActive ? '2px solid #003366' : 'none',
+                  transition: 'all 0.2s ease',
                 }}
                 onClick={() => handleVideoClick(video)}
                 role="button"
