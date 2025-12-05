@@ -190,7 +190,7 @@ graph TB
 
 ### Bookmark Event Flow Sequence
 
-[Bookmark Event Bus Implementation](Bookmark Event Bus Implementation.md)
+[Read Bookmark Event Bus Implementation details](Bookmark Event Bus Implementation.md)
 ```mermaid
 sequenceDiagram
     participant U as User
