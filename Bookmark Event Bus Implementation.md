@@ -1,7 +1,7 @@
 # Bookmark Event Bus Implementation
 
 ## Overview
-![documents/React_Event_Bus.jpg]
+![documents/React_Event_Bus.jpg](documents/React_Event_Bus.jpg)
 
 The **Bookmark Event Bus** is a custom event-driven communication system that enables seamless interaction between components in the courses portal. It handles bookmark-related actions (create, update, delete, play) and ensures UI components stay synchronized without tight coupling.
 
