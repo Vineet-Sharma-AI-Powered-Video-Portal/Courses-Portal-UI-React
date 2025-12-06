@@ -34,11 +34,15 @@ export interface ContinueWatchingItem {
 export interface ContinueWatchingWithCourse extends ContinueWatchingItem {
   course?: any; // Course details will be populated
 }
+const baseURL: string = process.env.NEXT_PUBLIC_API_URL || 'http://192.168.1.8:8000/api/v1';
 
 export const continueWatchingService = {
   // Get all continue watching items for current user
+  const baseURL: string = process.env.NEXT_PUBLIC_API_URL || 'http://192.168.1.8:8000/api/v1';
+
   async getContinueWatching(): Promise<ContinueWatchingWithCourse[]> {
-    const response = await fetchWithAuth('/api/continue-watching');
+      //`${this.baseURL}/course-contents?skip=${skip}&limit=${limit}&preset=${preset}`
+    const response = await fetchWithAuth(`${this.baseURL}/continue-watching`);
     console.log('Here');
     if (!response.ok) {
       throw new Error('Failed to fetch continue watching items');
