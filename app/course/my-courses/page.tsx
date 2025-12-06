@@ -12,6 +12,7 @@ import { Badge } from 'primereact/badge';
 import { ProgressSpinner } from 'primereact/progressspinner';
 import { Toast } from 'primereact/toast';
 import { Slider } from 'primereact/slider';
+import { Tooltip } from 'primereact/tooltip';
 import { ContinueWatching } from '@/types/course';
 
 interface ContinueWatchingItem extends ContinueWatching {
@@ -31,7 +32,7 @@ interface ContinueWatchingItem extends ContinueWatching {
     youTubePlayListURL?: string;
     lessonDescription?: string;
   };
-  courseFolder?: string; // Added for video URL construction
+  courseFolder?: string;
 }
 
 interface BookmarkPlayEvent {
@@ -53,7 +54,9 @@ export default function MyCoursesPage() {
   const [bookmarksUpdated, setBookmarksUpdated] = useState(0);
   const [bookmarkVideoNotFound, setBookmarkVideoNotFound] = useState(false);
   const [bookmarkVideoTitle, setBookmarkVideoTitle] = useState<string>('');
-  
+  const [collapsedCourses, setCollapsedCourses] = useState<Set<string>>(new Set());
+  const [activeTab, setActiveTab] = useState<'description' | 'bookmarks'>('description');
+
   // Video player states
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -67,7 +70,7 @@ export default function MyCoursesPage() {
     timestamp: string;
     seconds: number;
   } | null>(null);
-  
+
   const playerRef = useRef<any>(null);
   const playerContainerRef = useRef<HTMLDivElement>(null);
   const toast = useRef<Toast>(null);
@@ -83,7 +86,7 @@ export default function MyCoursesPage() {
     try {
       setLoading(true);
       const items = await courseService.getContinueWatchingByUserId(user._id);
-      
+
       const transformedItems: ContinueWatchingItem[] = items.map(item => ({
         ...item,
         course: {
@@ -97,12 +100,12 @@ export default function MyCoursesPage() {
           section: item.sectionTitle,
           videoFilename: item.videoFile,
         },
-        courseFolder: item.courseFolder || item.courseTitle?.replace(/\s+/g, '_') || 'unknown' // Add course folder
+        courseFolder: item.courseFolder || item.courseTitle?.replace(/\s+/g, '_') || 'unknown'
       }));
-      
+
       setContinueWatching(transformedItems);
 
-      // Set first video as selected only on initial load
+      // Set first video as selected only on initial load - BUT DON'T AUTO PLAY
       if (transformedItems.length > 0 && !selectedCourse && !selectedVideo) {
         const firstItem = transformedItems[0];
         setSelectedCourse(firstItem.courseId);
@@ -112,6 +115,8 @@ export default function MyCoursesPage() {
         setHasSeeked(false);
         setPlayerReady(true);
         setBookmarkVideoNotFound(false);
+        // DO NOT set playing to true - no auto play
+        setPlaying(false);
       }
     } catch (error) {
       console.error('Error loading continue watching:', error);
@@ -132,14 +137,14 @@ export default function MyCoursesPage() {
     const updatePlayerHeight = () => {
       if (playerContainerRef.current) {
         const width = playerContainerRef.current.offsetWidth;
-        const height = Math.min(width * 9/16, 500);
+        const height = Math.min(width * 9 / 16, 500);
         setPlayerHeight(height);
       }
     };
 
     updatePlayerHeight();
     window.addEventListener('resize', updatePlayerHeight);
-    
+
     return () => {
       window.removeEventListener('resize', updatePlayerHeight);
       if (videoSelectTimeoutRef.current) {
@@ -151,6 +156,19 @@ export default function MyCoursesPage() {
   useEffect(() => {
     loadContinueWatching();
   }, [loadContinueWatching]);
+
+  // Toggle course collapse state
+  const toggleCourseCollapse = (courseId: string) => {
+    setCollapsedCourses(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(courseId)) {
+        newSet.delete(courseId);
+      } else {
+        newSet.add(courseId);
+      }
+      return newSet;
+    });
+  };
 
   // Group continue watching by course
   const groupedByCourse = continueWatching.reduce((acc, item) => {
@@ -169,6 +187,18 @@ export default function MyCoursesPage() {
     return acc;
   }, {} as Record<string, { course: any, videos: ContinueWatchingItem[] }>);
 
+  // Group videos by section within each course
+  const getGroupedVideosBySection = (videos: ContinueWatchingItem[]) => {
+    return videos.reduce((acc, video) => {
+      const section = video.sectionTitle || video.videoDetails?.section || 'Uncategorized';
+      if (!acc[section]) {
+        acc[section] = [];
+      }
+      acc[section].push(video);
+      return acc;
+    }, {} as Record<string, ContinueWatchingItem[]>);
+  };
+
   // Find video by contentId
   const findVideoByContentId = useCallback((contentId: string): ContinueWatchingItem | null => {
     for (const courseId in groupedByCourse) {
@@ -181,17 +211,17 @@ export default function MyCoursesPage() {
   // Calculate overall progress for a course
   const calculateCourseProgress = (videos: ContinueWatchingItem[]) => {
     if (videos.length === 0) return 0;
-    
+
     const totalDuration = videos.reduce((sum, video) => sum + (video.duration || 0), 0);
     const watchedDuration = videos.reduce((sum, video) => {
       const progress = Math.min(video.currentTime || 0, video.duration || 0);
       return sum + progress;
     }, 0);
-    
+
     return totalDuration > 0 ? Math.round((watchedDuration / totalDuration) * 100) : 0;
   };
 
-  // Handle video selection
+  // Handle video selection - WITH AUTO PLAY
   const handleVideoSelect = useCallback((courseId: string, contentId: string, video: ContinueWatchingItem) => {
     // Clear any existing timeout
     if (videoSelectTimeoutRef.current) {
@@ -205,33 +235,38 @@ export default function MyCoursesPage() {
     setHasSeeked(false);
     setPendingBookmarkSeek(null);
     setBookmarkVideoNotFound(false);
-    setPlaying(false);
-    
+    setPlaying(false); // Start paused
+
     // Set player ready immediately
     setPlayerReady(true);
-    
-    // Wait a moment before playing to allow ReactPlayer to mount
+
+    // Auto-play after a short delay (like CoursePlayer)
     videoSelectTimeoutRef.current = setTimeout(() => {
       setPlaying(true);
-    }, 500);
+      // Seek to resume position
+      if (playerRef.current && video.currentTime > 0) {
+        playerRef.current.seekTo(video.currentTime, 'seconds');
+        setCurrentTime(video.currentTime);
+      }
+    }, 300);
   }, []);
 
   // Handle bookmark play from bookmark event
   const handleBookmarkPlay = useCallback((event: BookmarkPlayEvent) => {
     console.log('Bookmark play event received:', event);
-    
+
     // If we have contentId, find and select that video
     if (event.contentId) {
       const targetVideo = findVideoByContentId(event.contentId);
       if (targetVideo) {
         console.log('Found video for bookmark:', targetVideo);
         handleVideoSelect(targetVideo.courseId, targetVideo.contentId, targetVideo);
-        
+
         // Convert timestamp to seconds
         const seconds = timestampToSeconds(event.timestamp);
         setPendingBookmarkSeek({ timestamp: event.timestamp, seconds });
         setBookmarkVideoNotFound(false);
-        
+
         toast.current?.show({
           severity: 'info',
           summary: 'Playing from Bookmark',
@@ -242,19 +277,19 @@ export default function MyCoursesPage() {
         console.warn('Video not found for contentId:', event.contentId);
         setBookmarkVideoNotFound(true);
         setBookmarkVideoTitle(event.bookmarkTitle || 'Bookmarked Video');
-        
+
         toast.current?.show({
           severity: 'warn',
           summary: 'Video Not in Continue Watching',
           detail: 'The bookmarked video is not in your continue watching list',
           life: 5000
         });
-        
+
         // Start playing anyway with current video if available
         if (selectedVideo) {
           const seconds = timestampToSeconds(event.timestamp);
           performSeek(seconds);
-          
+
           toast.current?.show({
             severity: 'info',
             summary: 'Playing Current Video Instead',
@@ -268,7 +303,7 @@ export default function MyCoursesPage() {
       const seconds = timestampToSeconds(event.timestamp);
       performSeek(seconds);
       setBookmarkVideoNotFound(false);
-      
+
       toast.current?.show({
         severity: 'info',
         summary: 'Seeking in Current Video',
@@ -278,7 +313,7 @@ export default function MyCoursesPage() {
     } else {
       setBookmarkVideoNotFound(true);
       setBookmarkVideoTitle(event.bookmarkTitle || 'Bookmarked Video');
-      
+
       toast.current?.show({
         severity: 'warn',
         summary: 'No Video Selected',
@@ -330,11 +365,9 @@ export default function MyCoursesPage() {
       handleBookmarkPlay(data);
     };
 
-    // Also listen for set-video-details events which might contain contentId
     const handleSetVideoDetails = (event: any, data: any) => {
       console.log('Received set-video-details event:', data);
       if (data.contentId && data.courseId === selectedCourse) {
-        // This event might be used to set video context before playing
         const targetVideo = findVideoByContentId(data.contentId);
         if (targetVideo) {
           setSelectedVideo(targetVideo);
@@ -355,11 +388,11 @@ export default function MyCoursesPage() {
   // Format time display
   const formatTime = (seconds: number): string => {
     if (!seconds && seconds !== 0) return '0:00';
-    
+
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
     const secs = Math.floor(seconds % 60);
-    
+
     if (hours > 0) {
       return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
     }
@@ -381,29 +414,28 @@ export default function MyCoursesPage() {
     }
   };
 
-  // Get video URL from continue watching data - UPDATED VERSION
+  // Get video URL from continue watching data
   const getVideoUrl = (): string => {
     if (!selectedVideo) return '';
-    
+
     // Check if we have YouTube URL in video details
     if (selectedVideo.videoDetails?.youTubeURL) {
       return selectedVideo.videoDetails.youTubeURL;
     }
-    
+
     if (selectedVideo.videoDetails?.youTubePlayListURL) {
       return selectedVideo.videoDetails.youTubePlayListURL;
     }
-    
-    // Check for local video file - UPDATED PATH
+
+    // Check for local video file
     const course = groupedByCourse[selectedVideo.courseId]?.course;
     const videoFilename = selectedVideo.videoDetails?.videoFilename || selectedVideo.videoFile;
-    
+
     if (course && videoFilename) {
       const baseUrl = process.env.NEXT_PUBLIC_VIDEO_URL || 'http://192.168.1.8:4000/api/video';
-      // Updated path structure: /courseFolder/sectionTitle/videoFilename
       return `${baseUrl}/${selectedVideo.courseFolder}/${selectedVideo.sectionTitle}/${videoFilename}`;
     }
-    
+
     // Fallback to sample video for testing
     return 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
   };
@@ -411,29 +443,29 @@ export default function MyCoursesPage() {
   // Get video title
   const getVideoTitle = (): string => {
     if (!selectedVideo) return 'Select a video';
-    
-    return selectedVideo.videoDetails?.title || 
-           selectedVideo.videoTitle || 
-           selectedVideo.title || 
-           'Untitled Video';
+
+    return selectedVideo.videoDetails?.title ||
+      selectedVideo.videoTitle ||
+      selectedVideo.title ||
+      'Untitled Video';
   };
 
   // Get video section
   const getVideoSection = (): string => {
     if (!selectedVideo) return '';
-    
-    return selectedVideo.videoDetails?.section || 
-           selectedVideo.sectionTitle || 
-           '';
+
+    return selectedVideo.videoDetails?.section ||
+      selectedVideo.sectionTitle ||
+      '';
   };
 
   // Get video description
   const getVideoDescription = (): string => {
     if (!selectedVideo) return '';
-    
-    return selectedVideo.videoDetails?.lessonDescription || 
-           selectedVideo.description || 
-           '';
+
+    return selectedVideo.videoDetails?.lessonDescription ||
+      selectedVideo.description ||
+      '';
   };
 
   // Handle player events
@@ -451,10 +483,10 @@ export default function MyCoursesPage() {
     performSeek(seconds);
   }, [performSeek]);
 
-  // Handle initial seek to resume position
+  // Handle player ready - Auto play if video is selected
   const handlePlayerReady = useCallback(() => {
     console.log('Player ready callback triggered');
-    
+
     // First, handle any pending bookmark seek
     if (pendingBookmarkSeek) {
       console.log('Handling pending bookmark seek on player ready:', pendingBookmarkSeek);
@@ -463,15 +495,18 @@ export default function MyCoursesPage() {
         setPendingBookmarkSeek(null);
       }, 500);
     }
-    // Otherwise, seek to resume position if needed
+    // If we have a selected video, start playing
     else if (selectedVideo && selectedVideo.currentTime > 0 && !hasSeeked) {
       console.log('Seeking to resume position:', selectedVideo.currentTime);
       performSeek(selectedVideo.currentTime);
       setHasSeeked(true);
     }
-    
-    // Start playing
-    setPlaying(true);
+    // Auto-play when player is ready (like CoursePlayer)
+    else if (selectedVideo) {
+      setTimeout(() => {
+        setPlaying(true);
+      }, 300);
+    }
   }, [selectedVideo, hasSeeked, pendingBookmarkSeek, performSeek]);
 
   const handleVolumeChange = (value: number) => {
@@ -512,7 +547,7 @@ export default function MyCoursesPage() {
       const seconds = timestampToSeconds(timestamp);
       performSeek(seconds);
       setBookmarkVideoNotFound(false);
-      
+
       toast.current?.show({
         severity: 'info',
         summary: 'Playing from Bookmark',
@@ -522,7 +557,7 @@ export default function MyCoursesPage() {
     } else {
       setBookmarkVideoNotFound(true);
       setBookmarkVideoTitle('Bookmarked Video');
-      
+
       toast.current?.show({
         severity: 'warn',
         summary: 'No Video Selected',
@@ -547,8 +582,8 @@ export default function MyCoursesPage() {
         <div className="text-center py-8">
           <h2 className="text-2xl font-bold mb-4">Please Sign In</h2>
           <p className="text-color-secondary mb-6">Sign in to view your courses and continue watching.</p>
-          <Button 
-            label="Sign In" 
+          <Button
+            label="Sign In"
             icon="pi pi-sign-in"
             className="p-button-primary"
             onClick={() => window.location.href = '/auth/login'}
@@ -565,8 +600,8 @@ export default function MyCoursesPage() {
         <div className="text-center py-8">
           <h2 className="text-2xl font-bold mb-4">No Courses in Progress</h2>
           <p className="text-color-secondary mb-6">You haven't started watching any courses yet.</p>
-          <Button 
-            label="Browse Courses" 
+          <Button
+            label="Browse Courses"
             icon="pi pi-search"
             className="p-button-primary"
             onClick={() => window.location.href = '/'}
@@ -581,106 +616,226 @@ export default function MyCoursesPage() {
   const videoSection = getVideoSection();
   const videoDescription = getVideoDescription();
 
+  // Calculate summary stats
+  const totalVideosInProgress = continueWatching.length;
+  const totalCompletedVideos = continueWatching.filter(v => v.completed).length;
+  const totalActiveCourses = Object.keys(groupedByCourse).length;
+
   return (
     <div className="p-4">
       <Toast ref={toast} />
-      
+
+      {/* Slim Header with My Courses and Progress Summary */}
       <div className="mb-4">
-        <h1 className="text-3xl font-bold m-0">My Courses</h1>
-        <p className="text-color-secondary m-0 mt-2">Continue watching your courses</p>
+        <div className="flex flex-column sm:flex-row sm:align-items-center justify-content-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold m-0">My Courses</h1>
+            <p className="text-color-secondary m-0 mt-1 text-sm">Continue watching your courses</p>
+          </div>
+
+          {/* Embedded Progress Summary - Compact */}
+          <div className="mt-2 sm:mt-0">
+            <div className="flex gap-2">
+              <div className="text-center p-2 bg-blue-50 border-round" style={{ minWidth: '100px' }}>
+                <div className="text-xl font-bold text-blue-600">
+                  {totalVideosInProgress}
+                </div>
+                <div className="text-xs text-color-secondary">In Progress</div>
+              </div>
+              <div className="text-center p-2 bg-green-50 border-round" style={{ minWidth: '100px' }}>
+                <div className="text-xl font-bold text-green-600">
+                  {totalCompletedVideos}
+                </div>
+                <div className="text-xs text-color-secondary">Completed</div>
+              </div>
+              <div className="text-center p-2 bg-purple-50 border-round" style={{ minWidth: '100px' }}>
+                <div className="text-xl font-bold text-purple-600">
+                  {totalActiveCourses}
+                </div>
+                <div className="text-xs text-color-secondary">Active Courses</div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-column lg:flex-row gap-4">
-        {/* Left Panel - Continue Watching List (30%) */}
+        {/* Left Panel - Continue Watching List (30%) - Full Height */}
         <div className="lg:w-3 flex-shrink-0">
-          <Card className="h-full" title="Continue Watching">
-            <div className="h-full overflow-y-auto" style={{ maxHeight: 'calc(100vh - 200px)' }}>
+          <Card className="h-full" style={{ height: 'calc(100vh - 180px)' }}>
+            <div className="h-full overflow-y-auto" style={{ maxHeight: 'calc(100vh - 220px)' }}>
               {Object.entries(groupedByCourse).map(([courseId, { course, videos }]) => {
                 const courseProgress = calculateCourseProgress(videos);
-                return (
-                  <div key={courseId} className="mb-4">
-                    {/* Course Header */}
-                    <div className="mb-3 p-3 surface-50 border-round">
-                      <div className="flex align-items-center justify-content-between mb-2">
-                        <h3 className="font-semibold text-base m-0 line-clamp-1">{course.title}</h3>
-                        <Badge 
-                          value={videos.length} 
-                          className="ml-2" 
-                          severity="info"
-                        />
-                      </div>
-                      
-                      <div className="flex align-items-center justify-content-between text-sm text-color-secondary mb-2">
-                        <span>Progress: {courseProgress}%</span>
-                        <span>{videos.filter(v => v.completed).length}/{videos.length} completed</span>
-                      </div>
-                      
-                      {/* Course Progress Bar */}
-                      <div className="w-full bg-gray-200 border-round" style={{ height: '4px' }}>
-                        <div 
-                          className="bg-primary border-round"
-                          style={{ 
-                            height: '4px', 
-                            width: `${courseProgress}%`,
-                            transition: 'width 0.3s ease'
-                          }}
-                        />
-                      </div>
-                    </div>
+                const isCollapsed = collapsedCourses.has(courseId);
+                const groupedVideosBySection = getGroupedVideosBySection(videos);
 
-                    {/* Videos List */}
-                    <div className="ml-2">
-                      {videos.map((video) => {
-                        const progressPercentage = video.duration > 0 
-                          ? Math.round((video.currentTime / video.duration) * 100)
-                          : 0;
-                        const isSelected = selectedCourse === courseId && selectedContent === video.contentId;
-                        
-                        return (
-                          <div
-                            key={video._id}
-                            className={`p-3 mb-2 border-round cursor-pointer transition-all transition-duration-150 ${isSelected ? 'surface-hover border-1 border-primary' : 'surface-0 border-1 surface-border hover:surface-hover'}`}
-                            onClick={() => handleVideoSelect(courseId, video.contentId, video)}
-                          >
-                            <div className="flex align-items-center justify-content-between mb-2">
-                              <span className="font-medium text-sm line-clamp-1 flex-1">
-                                {video.videoDetails?.title || video.videoTitle || video.title}
-                              </span>
-                              <span className="text-xs text-color-secondary ml-2 whitespace-nowrap">
-                                {formatTime(video.currentTime || 0)} / {formatTime(video.duration || 0)}
-                              </span>
-                            </div>
-                            
-                            <div className="flex align-items-center gap-2 text-xs text-color-secondary mb-2">
-                              <span>{progressPercentage}% watched</span>
-                              <span>•</span>
-                              <span>Last: {new Date(video.lastWatchedAt).toLocaleDateString()}</span>
-                            </div>
-                            
-                            {/* Video Progress Bar */}
-                            <div className="w-full bg-gray-200 border-round mb-2" style={{ height: '3px' }}>
-                              <div 
-                                className="bg-green-500 border-round"
-                                style={{ 
-                                  height: '3px', 
-                                  width: `${progressPercentage}%`
-                                }}
-                              />
-                            </div>
-                            
-                            <Button 
-                              icon="pi pi-play"
-                              label={`Resume from ${formatTime(video.currentTime || 0)}`}
-                              className="p-button-outlined p-button-sm w-full"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleVideoSelect(courseId, video.contentId, video);
+                return (
+                  <div key={courseId} className="mb-3">
+                    {/* Course Header - Cool Bluish Color */}
+                    <div
+                      className="p-3 border-round"
+                      style={{
+                        cursor: 'pointer',
+                        background: 'linear-gradient(135deg, #f08649ff 0%, #f86d11ff 100%)',
+                        transition: 'all 0.3s ease',
+                        border: '1px solid #1e40af',
+                        boxShadow: '0 2px 8px rgba(59, 130, 246, 0.15)',
+                        position: 'relative',
+                        overflow: 'hidden'
+                      }}
+                      onClick={() => toggleCourseCollapse(courseId)}
+                    >
+                      <div className="relative z-2">
+                        <div className="flex align-items-center justify-content-between">
+                          <div className="flex align-items-center gap-2 flex-1">
+                            <i className={`pi pi-chevron-${isCollapsed ? 'right' : 'down'} text-white`}
+                              style={{ fontSize: '1rem' }}></i>
+                            <Tooltip target={`.course-title-${courseId}`} position="top" />
+                            <h3
+                              className={`course-title-${courseId} font-semibold text-sm m-0`}
+                              style={{
+                                color: 'white',
+                                fontWeight: '600',
+                                fontSize: '0.95rem',
+                                textShadow: '0 1px 2px rgba(0,0,0,0.2)',
+                                lineHeight: '1.3',
+                                height: '2.6em',
+                                overflow: 'hidden',
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical'
+                              }}
+                              data-pr-tooltip={course.title}
+                            >
+                              {course.title}
+                            </h3>
+                            <Badge
+                              value={videos.length}
+                              className="ml-2 flex-shrink-0"
+                              style={{
+                                fontWeight: '600',
+                                background: 'rgba(255,255,255,0.2)',
+                                color: 'white',
+                                border: '1px solid rgba(255,255,255,0.3)',
+                                fontSize: '0.75rem',
+                                padding: '0.25rem 0.5rem'
                               }}
                             />
                           </div>
-                        );
-                      })}
+
+                          <div className="text-sm text-white font-bold flex align-items-center gap-1 flex-shrink-0">
+                            <span>{courseProgress}%</span>
+                            <i className="pi pi-chart-line text-xs" style={{ opacity: 0.9 }}></i>
+                          </div>
+                        </div>
+
+                        {/* Slim progress indicator - No white bar */}
+                        <div className="w-full mt-2 flex align-items-center gap-2">
+                          <div className="flex-1 bg-blue-800 bg-opacity-40 border-round" style={{ height: '4px' }}>
+                            <div
+                              className="bg-white border-round"
+                              style={{
+                                height: '4px',
+                                width: `${courseProgress}%`,
+                                transition: 'width 0.3s ease',
+                              }}
+                            />
+                          </div>
+                        </div>
+                      </div>
                     </div>
+
+                    {/* Videos List - only show if course is not collapsed */}
+                    {!isCollapsed && (
+                      <div className="ml-2 mt-2">
+                        {Object.entries(groupedVideosBySection).map(([sectionName, sectionVideos]) => (
+                          <div key={sectionName} className="mb-2">
+                            {/* Section Header */}
+                            <div className="mb-1 pl-2">
+                              <div className="flex align-items-center gap-1">
+                                <i className="pi pi-folder text-primary-500 text-xs"></i>
+                                <span className="text-xs font-semibold text-color-secondary">
+                                  {sectionName}
+                                </span>
+                                <Badge
+                                  value={sectionVideos.length}
+                                  severity="info"
+                                  size="small"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Videos in this section */}
+                            {sectionVideos.map((video) => {
+                              const progressPercentage = video.duration > 0
+                                ? Math.round((video.currentTime / video.duration) * 100)
+                                : 0;
+                              const isSelected = selectedCourse === courseId && selectedContent === video.contentId;
+
+                              return (
+                                <div
+                                  key={video._id}
+                                  className={`p-2 mb-1 border-round cursor-pointer transition-all transition-duration-150 ${isSelected ? 'bg-primary-50 border-1 border-primary-300' : 'surface-0 border-1 surface-border hover:surface-hover'}`}
+                                  onClick={() => handleVideoSelect(courseId, video.contentId, video)}
+                                >
+                                  <div className="flex align-items-center justify-content-between">
+                                    <span className="font-medium text-xs line-clamp-1 flex-1">
+                                      {video.videoDetails?.title || video.videoTitle || video.title}
+                                    </span>
+                                    <span className="text-xs text-color-secondary ml-1 whitespace-nowrap">
+                                      {formatTime(video.currentTime || 0)}/{formatTime(video.duration || 0)}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex align-items-center gap-1 text-xs text-color-secondary mt-1">
+                                    <span className="flex align-items-center gap-1">
+                                      <i className="pi pi-chart-bar text-2xs"></i>
+                                      <span>{progressPercentage}%</span>
+                                    </span>
+                                    <span>•</span>
+                                    <span className="flex align-items-center gap-1">
+                                      <i className="pi pi-clock text-2xs"></i>
+                                      <span>{new Date(video.lastWatchedAt).toLocaleDateString()}</span>
+                                    </span>
+                                  </div>
+
+                                  {/* Video Progress Bar */}
+                                  <div className="w-full bg-gray-200 border-round mt-1" style={{ height: '2px' }}>
+                                    <div
+                                      className="bg-green-500 border-round"
+                                      style={{
+                                        height: '2px',
+                                        width: `${progressPercentage}%`
+                                      }}
+                                    />
+                                  </div>
+
+                                  {/* Small resume icon button (like bookmarks) */}
+                                  <div className="flex justify-content-end mt-1">
+                                    <button
+                                      className="p-button p-component p-button-text p-button-sm flex align-items-center gap-1"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleVideoSelect(courseId, video.contentId, video);
+                                      }}
+                                      style={{
+                                        padding: '0.125rem 0.375rem',
+                                        color: '#3B82F6',
+                                        fontSize: '0.75rem'
+                                      }}
+                                      title="Resume from last position"
+                                    >
+                                      <i className="pi pi-play text-xs"></i>
+                                      <span className="text-xs">Resume</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -688,83 +843,58 @@ export default function MyCoursesPage() {
           </Card>
         </div>
 
-        {/* Right Panel - Player and Bookmarks (70%) */}
+        {/* Right Panel - Player and Tabs (70%) - Aligned height with left panel */}
         <div className="lg:w-9 flex flex-column gap-4">
-          {/* Top Section: Progress Summary */}
-          <Card title="Progress Summary">
-            <div className="grid">
-              <div className="col-12 md:col-4">
-                <div className="text-center p-3 bg-blue-50 border-round">
-                  <div className="text-3xl font-bold text-blue-600">
-                    {continueWatching.length}
-                  </div>
-                  <div className="text-color-secondary">Videos in Progress</div>
-                </div>
-              </div>
-              <div className="col-12 md:col-4">
-                <div className="text-center p-3 bg-green-50 border-round">
-                  <div className="text-3xl font-bold text-green-600">
-                    {continueWatching.filter(v => v.completed).length}
-                  </div>
-                  <div className="text-color-secondary">Completed Videos</div>
-                </div>
-              </div>
-              <div className="col-12 md:col-4">
-                <div className="text-center p-3 bg-purple-50 border-round">
-                  <div className="text-3xl font-bold text-purple-600">
-                    {Object.keys(groupedByCourse).length}
-                  </div>
-                  <div className="text-color-secondary">Active Courses</div>
-                </div>
-              </div>
-            </div>
-          </Card>
-
-          {/* Middle Section: Standalone Video Player */}
+          {/* Video Player Card - Styled like CoursePlayer */}
           {selectedVideo && playerReady && (
-            <Card id="video-player-section" title="Video Player">
+            <Card id="video-player-section" className="surface-card p-4" style={{ minHeight: 'calc(100vh - 380px)' }}>
               {/* Bookmark Video Not Found Warning */}
               {bookmarkVideoNotFound && (
-                <div className="mb-4 p-3 bg-yellow-50 border-round border-yellow-200">
-                  <div className="flex align-items-center gap-3">
-                    <i className="pi pi-exclamation-triangle text-yellow-600 text-xl"></i>
+                <div className="mb-3 p-2 bg-yellow-50 border-round border-yellow-200">
+                  <div className="flex align-items-center gap-2">
+                    <i className="pi pi-exclamation-triangle text-yellow-600 text-lg"></i>
                     <div>
-                      <h4 className="font-bold text-yellow-800 m-0">Note: Playing Current Video</h4>
-                      <p className="text-yellow-700 m-0 mt-1">
-                        "{bookmarkVideoTitle}" is not in your continue watching list. 
+                      <h4 className="font-bold text-yellow-800 m-0 text-sm">Note: Playing Current Video</h4>
+                      <p className="text-yellow-700 m-0 mt-1 text-xs">
+                        "{bookmarkVideoTitle}" is not in your continue watching list.
                         Playing current video instead.
                       </p>
                     </div>
                   </div>
                 </div>
               )}
-              
+
+              {/* Video Info Header - CoursePlayer Style */}
               <div className="mb-4">
-                <div className="flex align-items-center justify-content-between">
-                  <h3 className="text-xl font-bold m-0">
+                <div style={{ textAlign: 'left', fontWeight: 700, fontSize: 16, marginBottom: 12 }}>
+                  <div>
+                    {videoSection && <div style={{ fontSize: '14px', color: '#666', marginBottom: '4px' }}>{videoSection}</div>}
+                    <div style={{ fontSize: '12px', color: '#999', marginBottom: '4px' }}>{selectedVideo.courseTitle}</div>
+                  </div>
+                  <div>
                     {videoTitle}
-                  </h3>
-                  <span className="text-color-secondary">
-                    {selectedVideo.courseTitle}
-                  </span>
+                  </div>
                 </div>
-                <p className="text-color-secondary mt-2">
-                  {videoSection} • Position: {formatTime(currentTime)} / {formatTime(duration)}
-                </p>
               </div>
 
-              {/* Video Player Container */}
-              <div 
+              {/* Video Player Container - Exact CoursePlayer Style */}
+              <div
                 ref={playerContainerRef}
-                className="border-round overflow-hidden bg-black relative"
-                style={{ minHeight: `${playerHeight}px` }}
+                style={{
+                  flex: 1,
+                  background: 'black',
+                  borderRadius: 8,
+                  overflow: 'hidden',
+                  position: 'relative',
+                  height: '520px' // Fixed height like CoursePlayer
+                }}
               >
                 <ReactPlayer
                   ref={playerRef}
                   key={`${selectedVideo.contentId}-${selectedVideo.currentTime}`}
                   url={videoUrl}
                   playing={playing}
-                  controls={false}
+                  controls={true} // CoursePlayer uses controls={true}
                   width="100%"
                   height="100%"
                   volume={volume}
@@ -772,6 +902,21 @@ export default function MyCoursesPage() {
                   onProgress={handleProgress}
                   onDuration={handleDuration}
                   onReady={handlePlayerReady}
+                  onEnded={() => {
+                    setCurrentTime(duration);
+                    // Save progress on video end
+                    if (selectedVideo && user?._id) {
+                      courseService.updateContinueWatchingProgress({
+                        userId: user._id,
+                        courseId: selectedVideo.courseId,
+                        contentId: selectedVideo.contentId,
+                        currentTime: duration,
+                        duration: duration,
+                        lastWatchedAt: new Date().toISOString(),
+                        completed: true
+                      });
+                    }
+                  }}
                   onError={(e: any) => {
                     console.error('ReactPlayer error:', e);
                     toast.current?.show({
@@ -795,113 +940,134 @@ export default function MyCoursesPage() {
                     left: 0,
                   }}
                 />
-                
-                {/* Custom Play/Pause Overlay */}
+
+                {/* Custom Play/Pause Overlay - Exact CoursePlayer Style */}
                 {!playing && (
-                  <div 
-                    className="absolute top-0 left-0 w-full h-full flex align-items-center justify-content-center"
-                    style={{ background: 'rgba(0,0,0,0.5)', cursor: 'pointer' }}
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      background: 'rgba(0,0,0,0.5)',
+                      cursor: 'pointer'
+                    }}
                     onClick={togglePlay}
                   >
-                    <div className="p-5 bg-white-alpha-20 border-circle">
-                      <i className="pi pi-play text-6xl text-white"></i>
+                    <div style={{
+                      width: 80,
+                      height: 80,
+                      background: 'rgba(255,255,255,0.9)',
+                      borderRadius: '50%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 24,
+                      color: '#000'
+                    }}>
+                      ▶
                     </div>
                   </div>
                 )}
               </div>
 
-              {/* Custom Controls */}
-              <div className="mt-4 p-3 surface-50 border-round">
-                <div className="flex align-items-center justify-content-between mb-3">
-                  <div className="flex align-items-center gap-3">
-                    <Button
-                      icon={playing ? "pi pi-pause" : "pi pi-play"}
-                      className="p-button-rounded"
-                      onClick={togglePlay}
-                    />
-                    <Button
-                      icon={muted ? "pi pi-volume-off" : "pi pi-volume-up"}
-                      className="p-button-rounded p-button-secondary"
-                      onClick={toggleMute}
-                    />
-                    <span className="text-sm font-medium">
-                      {formatTime(currentTime)} / {formatTime(duration)}
-                    </span>
-                  </div>
-                  
-                  <div className="flex align-items-center gap-3">
-                    <i className={`pi ${muted ? 'pi-volume-off' : 'pi-volume-up'} text-color-secondary`}></i>
-                    <Slider
-                      value={volume * 100}
-                      onChange={(e) => handleVolumeChange(e.value as number)}
-                      className="w-20"
-                      min={0}
-                      max={100}
-                    />
-                  </div>
-                </div>
-
-                {/* Progress Bar */}
-                <div 
-                  className="w-full bg-gray-300 border-round cursor-pointer relative" 
-                  style={{ height: '8px' }}
-                  onClick={handleProgressClick}
-                >
-                  <div 
-                    className="bg-primary border-round absolute top-0 left-0 h-full"
-                    style={{ 
-                      width: `${duration > 0 ? (currentTime / duration) * 100 : 0}%`,
-                      transition: 'width 0.1s linear'
-                    }}
-                  />
-                </div>
-
-                {/* Progress Text */}
-                <div className="flex justify-content-between mt-2 text-sm text-color-secondary">
-                  <span>{formatTime(currentTime)}</span>
-                  <span>{formatTime(duration)}</span>
-                </div>
-              </div>
-
-              {/* Video Info */}
-              {videoDescription && (
-                <div className="mt-4 p-3 surface-50 border-round">
-                  <h4 className="font-bold mb-2">Description</h4>
-                  <p className="text-sm text-color-secondary line-height-3">
-                    {videoDescription}
-                  </p>
-                </div>
-              )}
-            </Card>
-          )}
-
-          {/* Bottom Section: Bookmarks & Notes */}
-          {selectedCourse && (
-            <Card 
-              title="Bookmarks & Notes"
-              header={
-                <div className="flex align-items-center justify-content-between">
-                  <span>Bookmarks & Notes</span>
-                  <div className="flex align-items-center gap-3">
-                    <span className="text-sm text-color-secondary">
-                      Course: {groupedByCourse[selectedCourse]?.course?.title}
-                    </span>
-                    <Button 
-                      icon="pi pi-refresh"
-                      className="p-button-text p-button-sm"
-                      tooltip="Refresh bookmarks"
-                      onClick={handleBookmarkUpdate}
-                    />
+              {/* Tab Navigation - Like CoursePlayer */}
+              <div className="mt-4">
+                <div className="bg-surface-card p-2">
+                  <div className="flex flex-wrap gap-1 justify-center">
+                    <button
+                      onClick={() => setActiveTab('description')}
+                      className={`
+                        p-button p-component p-button-text 
+                        flex align-items-center gap-2 px-4 py-2
+                        transition-all transition-duration-200
+                        ${activeTab === 'description'
+                          ? 'bg-primary-600 text-white shadow-sm font-semibold'
+                          : 'bg-surface-ground text-color-secondary hover:bg-surface-hover hover:text-primary-600'
+                        }
+                      `}
+                      style={{
+                        border: 'none',
+                        borderRadius: '20px',
+                        outline: 'none'
+                      }}
+                    >
+                      <i className={`pi pi-info-circle text-sm ${activeTab === 'description' ? 'text-white' : ''}`}></i>
+                      <span className="p-button-label whitespace-nowrap text-sm">
+                        Description
+                      </span>
+                    </button>
+                    
+                    <button
+                      onClick={() => setActiveTab('bookmarks')}
+                      className={`
+                        p-button p-component p-button-text 
+                        flex align-items-center gap-2 px-4 py-2
+                        transition-all transition-duration-200
+                        ${activeTab === 'bookmarks'
+                          ? 'bg-primary-600 text-white shadow-sm font-semibold'
+                          : 'bg-surface-ground text-color-secondary hover:bg-surface-hover hover:text-primary-600'
+                        }
+                      `}
+                      style={{
+                        border: 'none',
+                        borderRadius: '20px',
+                        outline: 'none'
+                      }}
+                    >
+                      <i className={`pi pi-bookmark text-sm ${activeTab === 'bookmarks' ? 'text-white' : ''}`}></i>
+                      <span className="p-button-label whitespace-nowrap text-sm">
+                        Bookmarks
+                      </span>
+                    </button>
                   </div>
                 </div>
-              }
-            >
-              <div className="border-round overflow-hidden">
-                <CourseBookmarks 
-                  courseId={selectedCourse}
-                  onPlayFromBookmark={handleBookmarkPlayFromComponent}
-                  bookmarksUpdated={bookmarksUpdated}
-                />
+
+                {/* Tab Content */}
+                <div className="mt-4">
+                  {activeTab === 'description' ? (
+                    videoDescription ? (
+                      <div className="p-4 border-round surface-50">
+                        <h4 className="font-bold mb-3 text-lg">Video Description</h4>
+                        <div className="text-sm text-color-secondary line-height-3 whitespace-pre-wrap">
+                          {videoDescription}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-4 border-round surface-50 text-center">
+                        <p className="text-color-secondary m-0">No description available for this video.</p>
+                      </div>
+                    )
+                  ) : (
+                    <div className="p-4 border-round surface-50">
+                      <div className="flex align-items-center justify-content-between mb-3">
+                        <h4 className="font-bold m-0 text-lg">Bookmarks & Notes</h4>
+                        <div className="flex align-items-center gap-2">
+                          <span className="text-xs text-color-secondary">
+                            Course: {groupedByCourse[selectedCourse]?.course?.title}
+                          </span>
+                          <Button
+                            icon="pi pi-refresh"
+                            className="p-button-text p-button-sm"
+                            tooltip="Refresh bookmarks"
+                            onClick={handleBookmarkUpdate}
+                          />
+                        </div>
+                      </div>
+                      {selectedCourse && (
+                        <CourseBookmarks
+                          courseId={selectedCourse}
+                          onPlayFromBookmark={handleBookmarkPlayFromComponent}
+                          bookmarksUpdated={bookmarksUpdated}
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
             </Card>
           )}
