@@ -188,9 +188,11 @@ graph TB
     style H fill:#fff3e0
 ```
 
+
+
 ### Bookmark Event Flow Sequence
 
-[Read Bookmark Event Bus Implementation details](Bookmark Event Bus Implementation.md)
+- [Read Bookmark Event Bus Implementation details](Bookmark Event Bus Implementation.md)
 ```mermaid
 sequenceDiagram
     participant U as User
@@ -215,6 +217,31 @@ sequenceDiagram
     CP->>CP: Seeks to timestamp
     CP->>U: Plays video from bookmark
 ```
+
+
+
+### Event Flow In Components
+
+
+```mermaid
+sequenceDiagram
+    participant VP as Video Player
+    participant EB as Event Bus
+    participant BS as Bookmark Sidebar
+    participant TP as Transcript Panel
+    participant VL as Video List
+    participant AN as Analytics
+    participant AI as AI Engine
+
+    VP->>EB: publish("BOOKMARK_ADDED", data)
+    EB-->>BS: onBookmarkAdded(data)
+    EB-->>TP: highlightTimestamp(data)
+    EB-->>VL: updateBadge(data)
+    EB-->>AN: logEvent(data)
+    EB-->>AI: processLearningSignal(data)
+```
+
+
 
 ### System Architecture
 ```mermaid
@@ -257,6 +284,7 @@ graph TB
     H --> T
     K --> U
 ```
+
 
 ### Component Hierarchy
 ```mermaid
