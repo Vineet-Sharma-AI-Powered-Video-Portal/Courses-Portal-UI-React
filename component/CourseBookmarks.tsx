@@ -3,6 +3,7 @@ import { SectionBookmark } from '@/types/course';
 import { courseService } from '@/services/courseService';
 import { useAuth } from '@/context/AuthContext';
 import { bookmarkEventBus } from '@/utils/BookmarkEventBus';
+import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
 
 interface CourseBookmarksProps {
   courseId: string;
@@ -62,35 +63,17 @@ const InlineEditField = ({ value, onSave, onCancel, placeholder = '', multiline 
 
   if (multiline) {
     return (
-      <div className="relative">
-        <textarea
-          ref={inputRef as React.RefObject<HTMLTextAreaElement>}
-          value={editValue}
-          onChange={(e) => setEditValue(e.target.value)}
-          onKeyDown={handleKeyDown}
-          onBlur={handleBlur}
-          placeholder={placeholder}
-          className="w-full p-2 border-1 surface-border border-round text-sm resize-none whitespace-pre-wrap"
-          rows={4}
-          style={{ minHeight: '80px' }}
-        />
-        <div className="flex gap-2 mt-2">
-          <button
-            onClick={handleSave}
-            className="p-button p-component p-button-sm p-button-success"
-          >
-            <i className="pi pi-check mr-1"></i>
-            Save
-          </button>
-          <button
-            onClick={onCancel}
-            className="p-button p-component p-button-sm p-button-outlined p-button-secondary"
-          >
-            <i className="pi pi-times mr-1"></i>
-            Cancel
-          </button>
-        </div>
-      </div>
+      <textarea
+        ref={inputRef as React.RefObject<HTMLTextAreaElement>}
+        value={editValue}
+        onChange={(e) => setEditValue(e.target.value)}
+        onKeyDown={handleKeyDown}
+        onBlur={handleBlur}
+        placeholder={placeholder}
+        className="w-full p-2 border-1 surface-border border-round text-sm resize-none whitespace-pre-wrap"
+        rows={3}
+        style={{ minHeight: '60px' }}
+      />
     );
   }
 
@@ -119,7 +102,7 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     direction: 'asc'
   });
   const [activeBookmarkId, setActiveBookmarkId] = useState<string | null>(null);
-  const [expandedTags, setExpandedTags] = useState<Set<string>>(new Set());
+  const [expandedBookmarks, setExpandedBookmarks] = useState<Set<string>>(new Set());
 
   const { token, isAuthenticated, user, setToken, setUser } = useAuth();
   const userId = user?._id;
@@ -256,28 +239,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     setEditField(null);
   };
 
-  // const handleToggleActive = async (bookmarkId: string, currentActive: boolean) => {
-  //   try {
-  //     const updatedBookmark = await courseService.toggleBookmarkActive(bookmarkId, !currentActive, userId);
-
-  //     setBookmarks(prev =>
-  //       prev.map(bookmark =>
-  //         bookmark._id === bookmarkId ? updatedBookmark : bookmark
-  //       )
-  //     );
-
-  //     bookmarkEventBus.emit('bookmark-updated', {
-  //       courseId,
-  //       bookmarkId,
-  //       bookmark: updatedBookmark,
-  //       action: 'toggled-active'
-  //     });
-  //   } catch (err) {
-  //     console.error('Error toggling bookmark:', err);
-  //     setError('Failed to update bookmark status.');
-  //   }
-  // };
-
   const handleToggleActive = async (bookmarkId: string, currentActive: boolean) => {
     try {
       const updatedBookmark = await courseService.toggleBookmarkActive(bookmarkId, !currentActive, userId);
@@ -303,30 +264,22 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     }
   };
 
-  // const handleDelete = async (bookmarkId: string) => {
-  //   if (!confirm('Are you sure you want to delete this bookmark?')) {
-  //     return;
-  //   }
+  // FIXED: Prevent event bubbling with proper stopPropagation
+  const handleDelete = (bookmarkId: string, e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent triggering parent click (expand/collapse)
+    
+    confirmDialog({
+      message: 'Are you sure you want to delete this bookmark?',
+      header: 'Confirm Deletion',
+      icon: 'pi pi-exclamation-triangle',
+      acceptClassName: 'p-button-danger',
+      accept: () => deleteBookmark(bookmarkId),
+      reject: () => {}
+    });
+  };
 
-  //   try {
-  //     await courseService.deleteBookmark(bookmarkId);
-  //     setBookmarks(prev => prev.filter(bookmark => bookmark._id !== bookmarkId));
-
-  //     bookmarkEventBus.emit('bookmark-deleted', {
-  //       courseId,
-  //       bookmarkId,
-  //       action: 'deleted'
-  //     });
-  //   } catch (err) {
-  //     console.error('Error deleting bookmark:', err);
-  //     setError('Failed to delete bookmark.');
-  //   }
-  // };
-  const handleDelete = async (bookmarkId: string) => {
-    if (!confirm('Are you sure you want to delete this bookmark?')) {
-      return;
-    }
-
+  // Actual delete function
+  const deleteBookmark = async (bookmarkId: string) => {
     try {
       // Get bookmark details before deleting
       const bookmarkToDelete = bookmarks.find(b => b._id === bookmarkId);
@@ -348,46 +301,22 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     }
   };
 
-  // const handleDeleteTag = async (bookmarkId: string, tagIndex: number) => {
-  //   if (!confirm('Are you sure you want to remove this tag?')) {
-  //     return;
-  //   }
+  // FIXED: Prevent event bubbling for tag delete
+  const handleDeleteTag = (bookmarkId: string, tagIndex: number, e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent triggering parent click (expand/collapse)
+    
+    confirmDialog({
+      message: 'Are you sure you want to remove this tag?',
+      header: 'Remove Tag',
+      icon: 'pi pi-exclamation-circle',
+      acceptClassName: 'p-button-danger',
+      accept: () => deleteTag(bookmarkId, tagIndex),
+      reject: () => {}
+    });
+  };
 
-  //   try {
-  //     const bookmark = bookmarks.find(b => b._id === bookmarkId);
-  //     if (!bookmark) return;
-
-  //     const updatedTags = [...(bookmark.tags || [])];
-  //     updatedTags.splice(tagIndex, 1);
-
-  //     const updatedBookmark = await courseService.updateBookmark(bookmarkId, {
-  //       tags: updatedTags,
-  //       userId
-  //     });
-
-  //     setBookmarks(prev =>
-  //       prev.map(b =>
-  //         b._id === bookmarkId ? updatedBookmark : b
-  //       )
-  //     );
-
-  //     bookmarkEventBus.emit('bookmark-updated', {
-  //       courseId,
-  //       bookmarkId,
-  //       bookmark: updatedBookmark,
-  //       action: 'tag-removed'
-  //     });
-  //   } catch (err) {
-  //     console.error('Error deleting tag:', err);
-  //     setError('Failed to delete tag.');
-  //   }
-  // };
-
-  const handleDeleteTag = async (bookmarkId: string, tagIndex: number) => {
-    if (!confirm('Are you sure you want to remove this tag?')) {
-      return;
-    }
-
+  // Actual tag delete function
+  const deleteTag = async (bookmarkId: string, tagIndex: number) => {
     try {
       const bookmark = bookmarks.find(b => b._id === bookmarkId);
       if (!bookmark) return;
@@ -421,11 +350,11 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     }
   };
   
-  const handlePlayFromTag = (bookmark: SectionBookmark, tag: BookmarkTag) => {
-    // Extract timestamp from the position string (e.g., "00:41" from "[00:41] - text")
+  const handlePlayFromTag = (bookmark: SectionBookmark, tag: BookmarkTag, e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent triggering parent click (expand/collapse)
+    
     const timestamp = tag.position.match(/\[(.*?)\]/)?.[1] || tag.position;
 
-    // Mark as active for visual feedback
     setActiveBookmarkId(tag.position);
 
     // NEW: Emit event to set title and section
@@ -468,7 +397,6 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
       window.dispatchEvent(event);
     }
 
-    // Scroll video player into view
     setTimeout(() => {
       const videoPlayer = document.querySelector('.video-player-container');
       if (videoPlayer) {
@@ -479,14 +407,13 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
       }
     }, 300);
 
-    // Clear active state after 2 seconds
     setTimeout(() => {
       setActiveBookmarkId(null);
     }, 2000);
   };
 
-  const toggleTagSection = (bookmarkId: string) => {
-    setExpandedTags(prev => {
+  const toggleBookmarkExpand = (bookmarkId: string) => {
+    setExpandedBookmarks(prev => {
       const newSet = new Set(prev);
       if (newSet.has(bookmarkId)) {
         newSet.delete(bookmarkId);
@@ -541,24 +468,51 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     }
   };
 
+  const formatTimeAgo = (dateString: string | { $date: string }): string => {
+    try {
+      const date = typeof dateString === 'string' ? dateString : dateString.$date;
+      const now = new Date();
+      const then = new Date(date);
+      const diffMs = now.getTime() - then.getTime();
+      const diffMins = Math.floor(diffMs / 60000);
+      const diffHours = Math.floor(diffMins / 60);
+      const diffDays = Math.floor(diffHours / 24);
+
+      if (diffMins < 1) return 'just now';
+      if (diffMins < 60) return `${diffMins}m ago`;
+      if (diffHours < 24) return `${diffHours}h ago`;
+      if (diffDays < 7) return `${diffDays}d ago`;
+      return formatDate(dateString);
+    } catch {
+      return 'Unknown time';
+    }
+  };
+
+  // Get first line of notes for display in header
+  const getNotePreview = (notes: string): string => {
+    if (!notes) return '';
+    const firstLine = notes.split('\n')[0].trim();
+    return firstLine.length > 50 ? firstLine.substring(0, 47) + '...' : firstLine;
+  };
+
   const activeCount = sortedBookmarks.filter(bookmark => bookmark.isActive).length;
   const totalCount = sortedBookmarks.length;
 
   if (loading) {
     return (
-      <div className="flex align-items-center justify-content-center min-h-10rem">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+      <div className="flex align-items-center justify-content-center min-h-6rem">
+        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500"></div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-4 border-round border-1 surface-border border-red-300 bg-red-50">
-        <div className="text-red-800">{error}</div>
+      <div className="p-3 border-round border-1 surface-border border-red-300 bg-red-50">
+        <div className="text-red-800 text-sm">{error}</div>
         <button
           onClick={() => window.location.reload()}
-          className="p-button p-component p-button-outlined p-button-danger mt-2"
+          className="p-button p-component p-button-outlined p-button-danger mt-2 p-button-sm"
         >
           <span className="p-button-label">Retry</span>
         </button>
@@ -568,284 +522,265 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
 
   if (bookmarks.length === 0) {
     return (
-      <div className="text-center py-8">
-        <i className="pi pi-bookmark text-6xl text-color-secondary mb-4"></i>
-        <p className="text-color-secondary m-0">No bookmarks yet for this course.</p>
-        <p className="text-sm text-color-secondary mt-2">Bookmark videos while watching to see them here.</p>
+      <div className="text-center py-4">
+        <i className="pi pi-bookmark text-4xl text-color-secondary mb-2"></i>
+        <p className="text-color-secondary m-0 text-sm">No bookmarks yet for this course.</p>
+        <p className="text-xs text-color-secondary mt-1">Bookmark videos while watching to see them here.</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-column gap-4">
-      {/* Header with Export and Sort Options */}
+    <div className="flex flex-column gap-3">
+      {/* FIXED: Only ONE ConfirmDialog at root level */}
+      
+      {/* Compact Header */}
       <div className="flex align-items-center justify-content-between">
-        <h4 className="font-semibold text-lg text-900 m-0">
-          Course Bookmarks ({activeCount} of {totalCount})
-        </h4>
-
-        <div className="flex align-items-center gap-3">
-          <button
-            onClick={handleExportBookmarks}
-            className="p-button p-component p-button-outlined p-button-sm flex align-items-center gap-2"
-            title="Export all bookmarks as JSON"
-          >
-            <i className="pi pi-download"></i>
-            <span>Export</span>
-          </button>
-
-          <div className="flex align-items-center gap-2">
-            <button
-              onClick={() => handleSortToggle('position')}
-              className={`p-button p-component p-button-text p-button-plain p-button-sm flex align-items-center gap-2 ${sortOption.field === 'position' ? 'text-primary-600' : ''
-                }`}
-            >
-              <i className={`pi ${sortOption.field === 'position'
-                ? sortOption.direction === 'asc' ? 'pi-sort-amount-up' : 'pi-sort-amount-down'
-                : 'pi-sort-alt'
-                }`}></i>
-              <span>Position</span>
-            </button>
-
-            <button
-              onClick={() => handleSortToggle('updatedAt')}
-              className={`p-button p-component p-button-text p-button-plain p-button-sm flex align-items-center gap-2 ${sortOption.field === 'updatedAt' ? 'text-primary-600' : ''
-                }`}
-            >
-              <i className={`pi ${sortOption.field === 'updatedAt'
-                ? sortOption.direction === 'asc' ? 'pi-sort-amount-up' : 'pi-sort-amount-down'
-                : 'pi-sort-alt'
-                }`}></i>
-              <span>Date</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-column gap-3">
-        {sortedBookmarks.map((bookmark) => (
-          <BookmarkCard
-            key={bookmark._id}
-            bookmark={bookmark}
-            isEditing={editingId === bookmark._id}
-            editField={editField}
-            onEditStart={handleEditStart}
-            onEditSave={handleEditSave}
-            onEditCancel={handleEditCancel}
-            onToggleActive={handleToggleActive}
-            onDelete={handleDelete}
-            onDeleteTag={handleDeleteTag}
-            onPlayFromTag={(tag) => handlePlayFromTag(bookmark, tag)}
-            formatDate={formatDate}
-            activeBookmarkId={activeBookmarkId}
-            expandedTags={expandedTags}
-            onToggleTagSection={toggleTagSection}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-interface BookmarkCardProps {
-  bookmark: SectionBookmark;
-  isEditing: boolean;
-  editField: 'title' | 'notes' | null;
-  onEditStart: (bookmarkId: string, field: 'title' | 'notes') => void;
-  onEditSave: (bookmarkId: string, field: 'title' | 'notes', value: string) => void;
-  onEditCancel: () => void;
-  onToggleActive: (bookmarkId: string, currentActive: boolean) => void;
-  onDelete: (bookmarkId: string) => void;
-  onDeleteTag: (bookmarkId: string, tagIndex: number) => void;
-  onPlayFromTag: (tag: BookmarkTag) => void;
-  formatDate: (date: string | { $date: string }) => string;
-  activeBookmarkId: string | null;
-  expandedTags: Set<string>;
-  onToggleTagSection: (bookmarkId: string) => void;
-}
-
-const BookmarkCard = ({
-  bookmark,
-  isEditing,
-  editField,
-  onEditStart,
-  onEditSave,
-  onEditCancel,
-  onToggleActive,
-  onDelete,
-  onDeleteTag,
-  onPlayFromTag,
-  formatDate,
-  activeBookmarkId,
-  expandedTags,
-  onToggleTagSection
-}: BookmarkCardProps) => {
-  const isTagsExpanded = expandedTags.has(bookmark._id);
-  const tagsCount = bookmark.tags?.length || 0;
-
-  return (
-    <div className={`border-round border-1 surface-border p-4 transition-all transition-duration-200 ${bookmark.isActive ? 'bg-white' : 'bg-gray-50 opacity-60'
-      }`}>
-      {/* Header */}
-      <div className="flex align-items-center justify-content-between mb-3">
-        <div className="flex align-items-center gap-3 flex-1">
-          <i
-            className={`pi pi-bookmark text-xl ${bookmark.isActive ? 'text-yellow-500' : 'text-color-secondary'
-              }`}
-            title={bookmark.isActive ? 'Active bookmark' : 'Inactive bookmark'}
-          ></i>
-
-          <div className="flex-1">
-            {isEditing && editField === 'title' ? (
-              <InlineEditField
-                value={bookmark.title}
-                onSave={(value) => onEditSave(bookmark._id, 'title', value)}
-                onCancel={onEditCancel}
-                placeholder="Enter bookmark title..."
-              />
-            ) : (
-              <div className="flex align-items-center gap-3 flex-wrap">
-                <div
-                  className="font-semibold text-900 cursor-pointer hover:text-primary-600 transition-colors"
-                  onClick={() => onEditStart(bookmark._id, 'title')}
-                  title="Click to edit title"
-                >
-                  {bookmark.title}
-                </div>
-
-                <div className="flex align-items-center gap-1 text-xs text-color-secondary">
-                  <i className="pi pi-calendar text-xs"></i>
-                  <span>{formatDate(bookmark.createdAt)}</span>
-                  <span className="mx-1">•</span>
-                  <span>Last Update: {formatDate(bookmark.updatedAt)}</span>
-                </div>
-
-                <i
-                  className="pi pi-pencil text-xs text-color-secondary cursor-pointer hover:text-primary-600"
-                  onClick={() => onEditStart(bookmark._id, 'title')}
-                  title="Edit title"
-                ></i>
-              </div>
-            )}
-          </div>
+        <div className="flex align-items-center gap-2">
+          <h5 className="font-semibold text-900 m-0 text-sm">
+            Bookmarks ({activeCount}/{totalCount})
+          </h5>
         </div>
 
         <div className="flex align-items-center gap-1">
           <button
-            onClick={() => onToggleActive(bookmark._id, bookmark.isActive)}
-            className={`p-button p-component p-button-text p-button-plain p-button-sm ${bookmark.isActive ? 'text-green-500' : 'text-color-secondary'
-              }`}
-            title={bookmark.isActive ? 'Disable bookmark' : 'Enable bookmark'}
+            onClick={() => handleSortToggle('position')}
+            className={`p-button p-component p-button-text p-button-plain p-button-sm ${sortOption.field === 'position' ? 'text-primary-600' : 'text-color-secondary'}`}
+            title="Sort by position"
           >
-            <i className={`pi ${bookmark.isActive ? 'pi-eye' : 'pi-eye-slash'}`}></i>
+            <i className={`pi ${sortOption.field === 'position'
+              ? sortOption.direction === 'asc' ? 'pi-sort-amount-up-alt' : 'pi-sort-amount-down-alt'
+              : 'pi-sort-alt'
+              } text-xs`}></i>
           </button>
 
           <button
-            onClick={() => onDelete(bookmark._id)}
-            className="p-button p-component p-button-text p-button-plain p-button-sm text-red-500 hover:text-red-700"
-            title="Delete bookmark"
+            onClick={() => handleSortToggle('updatedAt')}
+            className={`p-button p-component p-button-text p-button-plain p-button-sm ${sortOption.field === 'updatedAt' ? 'text-primary-600' : 'text-color-secondary'}`}
+            title="Sort by date"
           >
-            <i className="pi pi-trash"></i>
+            <i className={`pi ${sortOption.field === 'updatedAt'
+              ? sortOption.direction === 'asc' ? 'pi-sort-amount-up-alt' : 'pi-sort-amount-down-alt'
+              : 'pi-sort-alt'
+              } text-xs`}></i>
+          </button>
+
+          <button
+            onClick={handleExportBookmarks}
+            className="p-button p-component p-button-text p-button-sm"
+            title="Export bookmarks"
+          >
+            <i className="pi pi-download text-xs"></i>
           </button>
         </div>
       </div>
 
-      <div className="mb-3">
-        <div className="text-sm text-color-secondary mb-1">Notes</div>
-        {isEditing && editField === 'notes' ? (
-          <InlineEditField
-            value={bookmark.notes || ''}
-            onSave={(value) => onEditSave(bookmark._id, 'notes', value)}
-            onCancel={onEditCancel}
-            placeholder="Add your notes..."
-            multiline={true}
-          />
-        ) : (
-          <div
-            className={`text-900 cursor-pointer hover:text-primary-600 transition-colors p-2 border-round hover:surface-100 whitespace-pre-wrap min-h-8 ${!bookmark.notes ? 'text-color-secondary italic' : ''
-              }`}
-            onClick={() => onEditStart(bookmark._id, 'notes')}
-            title="Click to edit notes"
-            style={{ lineHeight: '1.5' }}
-          >
-            {bookmark.notes ? (
-              bookmark.notes.split('\n').map((line, index) => (
-                <div key={index}>
-                  {line}
-                  {index < bookmark.notes.split('\n').length - 1 && <br />}
-                </div>
-              ))
-            ) : (
-              'No notes added...'
-            )}
-            <i className="pi pi-pencil ml-2 text-xs text-color-secondary"></i>
-          </div>
-        )}
-      </div>
+      {/* Bookmarks List */}
+      <div className="flex flex-column gap-2">
+        {sortedBookmarks.map((bookmark) => {
+          const isExpanded = expandedBookmarks.has(bookmark._id);
+          const tagsCount = bookmark.tags?.length || 0;
+          const notePreview = getNotePreview(bookmark.notes || '');
 
-      {tagsCount > 0 && (
-        <div className="mt-3">
-          <div
-            className="flex align-items-center justify-content-between mb-2 cursor-pointer hover:surface-100 p-2 border-round transition-colors"
-            onClick={() => onToggleTagSection(bookmark._id)}
-          >
-            <div className="text-sm text-color-secondary flex align-items-center gap-2">
-              <i className={`pi pi-chevron-${isTagsExpanded ? 'down' : 'right'} text-xs`}></i>
-              <span>Tags ({tagsCount})</span>
-            </div>
-            <div className="text-xs text-color-secondary">
-              {isTagsExpanded ? 'Click to collapse' : 'Click to expand'}
-            </div>
-          </div>
-
-          {isTagsExpanded && (
-            <div className="flex flex-column gap-2 ml-4">
-              {bookmark.tags.map((tag, index) => {
-                const isActive = activeBookmarkId === tag.position;
-                return (
-                  <div
-                    key={index}
-                    className={`flex align-items-start gap-3 p-2 border-round transition-all transition-duration-150 ${isActive
-                      ? 'bg-primary-100 border-1 border-primary-300 shadow-sm'
-                      : 'hover:surface-100'
+          return (
+            <div
+              key={bookmark._id}
+              className={`border-round border-1 surface-border p-3 transition-all transition-duration-150 cursor-pointer hover:surface-hover ${bookmark.isActive ? 'bg-white' : 'bg-gray-50 opacity-60'
+                }`}
+              onClick={() => toggleBookmarkExpand(bookmark._id)}
+            >
+              {/* Main Content - Entire area is clickable */}
+              <div className="flex align-items-start justify-content-between">
+                {/* Left side: Bookmark icon and content */}
+                <div className="flex align-items-start gap-2 flex-1 min-w-0">
+                  <i
+                    className={`pi pi-bookmark text-sm mt-0.5 ${bookmark.isActive ? 'text-yellow-500' : 'text-color-secondary'
                       }`}
-                  >
-                    <div className="flex-shrink-0 mt-1">
-                      <button
-                        onClick={() => onPlayFromTag(tag)}
-                        className={`p-button p-component p-button-rounded p-button-text p-button-plain w-8 h-8 flex align-items-center justify-content-center ${isActive
-                          ? 'text-primary-800 bg-primary-200 animate-pulse'
-                          : 'text-primary-600 hover:text-primary-800 hover:bg-primary-100'
-                          }`}
-                        title={`Play from ${tag.position}`}
-                        style={{ padding: 0 }}
-                      >
-                        <i className={`pi ${isActive ? 'pi-spin pi-spinner' : 'pi-play'} text-sm`}></i>
-                      </button>
-                    </div>
+                    title={bookmark.isActive ? 'Active bookmark' : 'Inactive bookmark'}
+                  ></i>
 
-                    <div className="flex-1 min-w-0">
-                      <div className={`text-sm whitespace-pre-wrap ${isActive ? 'text-primary-800 font-medium' : 'text-900'
-                        }`}>
-                        <span className="font-medium text-primary-700">[{tag.position}]</span>
-                        {tag.text ? ` - ${tag.text}` : ''}
+                  <div className="flex-1 min-w-0">
+                    {/* Title */}
+                    <div className="font-medium text-sm text-900 truncate" title={bookmark.title}>
+                      {bookmark.title}
+                    </div>
+                    
+                    {/* Single line info - ALL IN ONE LINE */}
+                    <div className="text-xs text-color-secondary mt-0.5">
+                      <span className="whitespace-nowrap">
+                        <span>Pos: {bookmark.position}</span>
+                        <span className="mx-1">•</span>
+                        <span>{formatTimeAgo(bookmark.updatedAt)}</span>
+                        
+                        {notePreview && (
+                          <>
+                            <span className="mx-1">-</span>
+                            <span className="font-semibold text-700">{notePreview}</span>
+                          </>
+                        )}
+                        
+                        {tagsCount > 0 && (
+                          <>
+                            <span className="mx-1">•</span>
+                            <span className="inline-flex align-items-center gap-1">
+                              <i className="pi pi-tag text-2xs"></i>
+                              <span>{tagsCount}</span>
+                            </span>
+                          </>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right side: Action icons - Properly aligned */}
+                <div 
+                  className="flex align-items-center gap-1 ml-2 flex-shrink-0"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleActive(bookmark._id, bookmark.isActive);
+                    }}
+                    className={`p-button p-component p-button-text p-button-plain p-button-sm ${bookmark.isActive ? 'text-green-500' : 'text-color-secondary'
+                      }`}
+                    title={bookmark.isActive ? 'Disable bookmark' : 'Enable bookmark'}
+                  >
+                    <i className={`pi ${bookmark.isActive ? 'pi-eye' : 'pi-eye-slash'} text-xs`}></i>
+                  </button>
+
+                  {/* FIXED: Added event parameter */}
+                  <button
+                    onClick={(e) => handleDelete(bookmark._id, e)}
+                    className="p-button p-component p-button-text p-button-plain p-button-sm text-red-500 hover:text-red-700"
+                    title="Delete bookmark"
+                  >
+                    <i className="pi pi-trash text-xs"></i>
+                  </button>
+
+                  <i 
+                    className={`pi pi-chevron-${isExpanded ? 'down' : 'right'} text-color-secondary text-xs`}
+                    title={isExpanded ? 'Collapse' : 'Expand'}
+                  ></i>
+                </div>
+              </div>
+
+              {/* Expanded Content */}
+              {isExpanded && (
+                <div 
+                  className="mt-3 border-top-1 surface-border pt-3"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {/* Notes Section - Full edit */}
+                  <div className="mb-3">
+                    <div className="text-xs text-color-secondary mb-1">Notes</div>
+                    {editingId === bookmark._id && editField === 'notes' ? (
+                      <div className="mb-2">
+                        <InlineEditField
+                          value={bookmark.notes || ''}
+                          onSave={(value) => handleEditSave(bookmark._id, 'notes', value)}
+                          onCancel={handleEditCancel}
+                          placeholder="Add your notes..."
+                          multiline={true}
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        className={`text-sm p-2 border-round cursor-pointer hover:surface-100 whitespace-pre-wrap ${!bookmark.notes ? 'text-color-secondary italic' : 'text-900'
+                          }`}
+                        onClick={() => handleEditStart(bookmark._id, 'notes')}
+                        title="Click to edit notes"
+                      >
+                        {bookmark.notes || 'No notes added...'}
+                        <i className="pi pi-pencil ml-2 text-xs text-color-secondary"></i>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Tags Section - List format */}
+                  {tagsCount > 0 && (
+                    <div className="mb-3">
+                      <div className="text-xs text-color-secondary mb-2">Tags ({tagsCount})</div>
+                      <div className="flex flex-column gap-1">
+                        {bookmark.tags.map((tag, index) => {
+                          const isActive = activeBookmarkId === tag.position;
+                          const timestamp = tag.position.match(/\[(.*?)\]/)?.[1] || tag.position;
+
+                          return (
+                            <div
+                              key={index}
+                              className={`flex align-items-center gap-2 p-2 border-round transition-all ${isActive
+                                ? 'bg-primary-100 border-1 border-primary-300'
+                                : 'hover:surface-100'
+                                }`}
+                            >
+                              {/* FIXED: Added event parameter */}
+                              <button
+                                onClick={(e) => handleDeleteTag(bookmark._id, index, e)}
+                                className="p-button p-component p-button-text p-button-plain p-button-sm text-red-500 hover:text-red-700 flex-shrink-0"
+                                title="Remove tag"
+                              >
+                                <i className="pi pi-times text-xs"></i>
+                              </button>
+
+                              {/* FIXED: Added event parameter */}
+                              <button
+                                onClick={(e) => handlePlayFromTag(bookmark, tag, e)}
+                                className={`p-button p-component p-button-text p-button-plain p-button-sm ${isActive ? 'text-primary-800' : 'text-primary-600'
+                                  }`}
+                                title={`Play from ${timestamp}`}
+                              >
+                                <i className={`pi ${isActive ? 'pi-spin pi-spinner' : 'pi-play'} text-xs`}></i>
+                              </button>
+
+                              {/* Tag content */}
+                              <div className="flex-1 min-w-0">
+                                <div className="text-xs text-900">
+                                  <span className="font-medium">[{tag.position}]</span>
+                                  {tag.text && (
+                                    <span className="text-600 ml-1">{tag.text}</span>
+                                  )}
+                                </div>
+                                {timestamp && (
+                                  <div className="text-2xs text-color-secondary mt-0.5">
+                                    Timestamp: {timestamp}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
+                  )}
 
-                    <button
-                      onClick={() => onDeleteTag(bookmark._id, index)}
-                      className="p-button p-component p-button-text p-button-plain p-button-sm text-red-500 hover:text-red-700 flex-shrink-0 mt-1"
-                      title="Remove tag"
-                    >
-                      <i className="pi pi-times text-xs"></i>
-                    </button>
+                  {/* Metadata Footer */}
+                  <div className="flex align-items-center justify-content-between text-xs text-color-secondary pt-2">
+                    <span>Created: {formatTimeAgo(bookmark.createdAt)}</span>
+                    <span>Updated: {formatTimeAgo(bookmark.updatedAt)}</span>
                   </div>
-                );
-              })}
+                </div>
+              )}
             </div>
-          )}
+          );
+        })}
+      </div>
+
+      {/* Quick Stats Footer */}
+      <div className="flex align-items-center justify-content-between text-xs text-color-secondary pt-2 border-top-1 surface-border">
+        <div className="flex align-items-center gap-2">
+          <span className="flex align-items-center gap-1">
+            <i className="pi pi-eye text-green-500"></i>
+            <span>{activeCount} active</span>
+          </span>
+          <span className="flex align-items-center gap-1">
+            <i className="pi pi-tag"></i>
+            <span>{sortedBookmarks.reduce((sum, b) => sum + (b.tags?.length || 0), 0)} tags</span>
+          </span>
         </div>
-      )}
+        <span className="text-600">Sorted by {sortOption.field} ({sortOption.direction})</span>
+      </div>
     </div>
   );
-};
+}
