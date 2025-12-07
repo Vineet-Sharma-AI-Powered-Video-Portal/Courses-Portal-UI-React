@@ -315,7 +315,7 @@ export default function CoursePlayer({ course, userId, courseId }) {
     const now = Date.now();
     const timeSinceLastSave = now - lastSaveTimeRef.current;
 
-    if (timeSinceLastSave < 3000) {
+    if (timeSinceLastSave < 30000) {
       return;
     }
 

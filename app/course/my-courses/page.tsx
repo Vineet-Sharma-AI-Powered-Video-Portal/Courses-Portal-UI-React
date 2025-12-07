@@ -13,7 +13,7 @@ import { ProgressSpinner } from 'primereact/progressspinner';
 import { Toast } from 'primereact/toast';
 import { Tooltip } from 'primereact/tooltip';
 import { ContinueWatching } from '@/types/course';
-import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
+import { confirmDialog } from 'primereact/confirmdialog';
 
 interface ContinueWatchingItem extends ContinueWatching {
   course?: {
@@ -589,7 +589,7 @@ export default function MyCoursesPage() {
       flexDirection: 'column'
     }}>
       <Toast ref={toast} />
-      <ConfirmDialog />
+      {/* ConfirmDialog REMOVED - Now in layout */}
 
       {/* Slim Header - Fixed height */}
       <div className="mb-4" style={{ flexShrink: 0 }}>
@@ -687,7 +687,7 @@ export default function MyCoursesPage() {
                         border: '1px solid #1e40af',
                         boxShadow: '0 2px 8px rgba(59, 130, 246, 0.15)',
                         position: 'relative',
-                        overflow: 'hidauton'
+                        overflow: 'hidden'
                       }}
                       onClick={() => toggleCourseCollapse(courseId)}
                     >
@@ -920,17 +920,6 @@ export default function MyCoursesPage() {
                   onReady={handlePlayerReady}
                   onEnded={() => {
                     setCurrentTime(duration);
-                    if (selectedVideo && user?._id) {
-                      courseService.updateContinueWatchingProgress({
-                        userId: user._id,
-                        courseId: selectedVideo.courseId,
-                        contentId: selectedVideo.contentId,
-                        currentTime: duration,
-                        duration: duration,
-                        lastWatchedAt: new Date().toISOString(),
-                        completed: true
-                      });
-                    }
                   }}
                   onError={(e: any) => {
                     console.error('ReactPlayer error:', e);

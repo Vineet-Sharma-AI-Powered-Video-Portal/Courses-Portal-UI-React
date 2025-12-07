@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import Layout from '../../layout/Layout';
+import { ConfirmDialog } from 'primereact/confirmdialog';
 
 interface AppLayoutProps {
     children: React.ReactNode;
@@ -16,5 +17,10 @@ export const metadata: Metadata = {
 };
 
 export default function AppLayout({ children }: AppLayoutProps) {
-    return <Layout>{children}</Layout>;
+    return (
+        <>
+            <ConfirmDialog />
+            <Layout>{children}</Layout>
+        </>
+    );
 }

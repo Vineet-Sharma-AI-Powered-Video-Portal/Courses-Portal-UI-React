@@ -3,7 +3,10 @@ import { SectionBookmark } from '@/types/course';
 import { courseService } from '@/services/courseService';
 import { useAuth } from '@/context/AuthContext';
 import { bookmarkEventBus } from '@/utils/BookmarkEventBus';
-import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
+// import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog';
+import { ConfirmDialog, confirmDialog } from 'primereact/confirmdialog'; // Remove ConfirmDialog
+
+import { showToast } from '@/component/ToastProvider';
 
 interface CourseBookmarksProps {
   courseId: string;
@@ -264,17 +267,45 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     }
   };
 
-  // FIXED: Prevent event bubbling with proper stopPropagation
+  // FIXED: Handle delete with proper event prevention
   const handleDelete = (bookmarkId: string, e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent triggering parent click (expand/collapse)
+    e.stopPropagation();
+    e.preventDefault();
     
     confirmDialog({
       message: 'Are you sure you want to delete this bookmark?',
       header: 'Confirm Deletion',
       icon: 'pi pi-exclamation-triangle',
       acceptClassName: 'p-button-danger',
-      accept: () => deleteBookmark(bookmarkId),
-      reject: () => {}
+      accept: async () => {
+        try {
+          // Get bookmark details before deleting
+          const bookmarkToDelete = bookmarks.find(b => b._id === bookmarkId);
+          
+          if (bookmarkToDelete) {
+            await courseService.deleteBookmark(bookmarkId);
+            setBookmarks(prev => prev.filter(bookmark => bookmark._id !== bookmarkId));
+            
+            // Emit delete event
+            bookmarkEventBus.emit('bookmark-deleted', {
+              courseId,
+              bookmarkId,
+              contentId: bookmarkToDelete.contentId,
+              sectionId: bookmarkToDelete.sectionId,
+              action: 'deleted'
+            });
+            
+            // Show success message
+            showToast('success', 'Success', 'Bookmark deleted successfully');
+          }
+        } catch (err) {
+          console.error('Error deleting bookmark:', err);
+          showToast('error', 'Error', 'Failed to delete bookmark');
+        }
+      },
+      reject: () => {
+        // Do nothing on cancel
+      }
     });
   };
 
@@ -301,17 +332,54 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     }
   };
 
-  // FIXED: Prevent event bubbling for tag delete
+  // FIXED: Handle tag delete with proper event prevention
   const handleDeleteTag = (bookmarkId: string, tagIndex: number, e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent triggering parent click (expand/collapse)
+    e.stopPropagation();
+    e.preventDefault();
     
     confirmDialog({
       message: 'Are you sure you want to remove this tag?',
       header: 'Remove Tag',
       icon: 'pi pi-exclamation-circle',
       acceptClassName: 'p-button-danger',
-      accept: () => deleteTag(bookmarkId, tagIndex),
-      reject: () => {}
+      accept: async () => {
+        try {
+          const bookmark = bookmarks.find(b => b._id === bookmarkId);
+          if (!bookmark) return;
+
+          const updatedTags = [...(bookmark.tags || [])];
+          updatedTags.splice(tagIndex, 1);
+
+          const updatedBookmark = await courseService.updateBookmark(bookmarkId, {
+            tags: updatedTags,
+            userId
+          });
+
+          setBookmarks(prev =>
+            prev.map(b =>
+              b._id === bookmarkId ? updatedBookmark : b
+            )
+          );
+
+          // Emit update event
+          bookmarkEventBus.emit('bookmark-updated', {
+            courseId,
+            bookmarkId,
+            contentId: updatedBookmark.contentId,
+            sectionId: updatedBookmark.sectionId,
+            bookmark: updatedBookmark,
+            action: 'tag-removed'
+          });
+          
+          showToast('success', 'Success', 'Tag removed successfully');
+        } catch (err) {
+          console.error('Error deleting tag:', err);
+          showToast('error', 'Error', 'Failed to remove tag');
+        }
+      },
+      reject: () => {
+        // Do nothing on cancel
+      }
     });
   };
 
@@ -351,7 +419,8 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
   };
   
   const handlePlayFromTag = (bookmark: SectionBookmark, tag: BookmarkTag, e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent triggering parent click (expand/collapse)
+    e.stopPropagation();
+    e.preventDefault();
     
     const timestamp = tag.position.match(/\[(.*?)\]/)?.[1] || tag.position;
 
@@ -387,14 +456,7 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
     if (onPlayFromBookmark) {
       onPlayFromBookmark(timestamp);
     } else {
-      const event = new CustomEvent('show-toast', {
-        detail: {
-          severity: 'info',
-          summary: 'Playing from Bookmark',
-          detail: `Seeking to timestamp: ${timestamp}`
-        }
-      });
-      window.dispatchEvent(event);
+      showToast('info', 'Playing from Bookmark', `Seeking to timestamp: ${timestamp}`);
     }
 
     setTimeout(() => {
@@ -533,6 +595,7 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
   return (
     <div className="flex flex-column gap-3">
       {/* FIXED: Only ONE ConfirmDialog at root level */}
+      <ConfirmDialog />
       
       {/* Compact Header */}
       <div className="flex align-items-center justify-content-between">
@@ -588,11 +651,19 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
               className={`border-round border-1 surface-border p-3 transition-all transition-duration-150 cursor-pointer hover:surface-hover ${bookmark.isActive ? 'bg-white' : 'bg-gray-50 opacity-60'
                 }`}
               onClick={() => toggleBookmarkExpand(bookmark._id)}
+              style={{ position: 'relative' }}
             >
               {/* Main Content - Entire area is clickable */}
               <div className="flex align-items-start justify-content-between">
                 {/* Left side: Bookmark icon and content */}
-                <div className="flex align-items-start gap-2 flex-1 min-w-0">
+                <div 
+                  className="flex align-items-start gap-2 flex-1 min-w-0"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleBookmarkExpand(bookmark._id);
+                  }}
+                  style={{ cursor: 'pointer' }}
+                >
                   <i
                     className={`pi pi-bookmark text-sm mt-0.5 ${bookmark.isActive ? 'text-yellow-500' : 'text-color-secondary'
                       }`}
@@ -636,16 +707,22 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
                 {/* Right side: Action icons - Properly aligned */}
                 <div 
                   className="flex align-items-center gap-1 ml-2 flex-shrink-0"
-                  onClick={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onMouseDown={(e) => e.stopPropagation()}
                 >
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
+                      e.preventDefault();
                       handleToggleActive(bookmark._id, bookmark.isActive);
                     }}
                     className={`p-button p-component p-button-text p-button-plain p-button-sm ${bookmark.isActive ? 'text-green-500' : 'text-color-secondary'
                       }`}
                     title={bookmark.isActive ? 'Disable bookmark' : 'Enable bookmark'}
+                    onMouseDown={(e) => e.stopPropagation()}
                   >
                     <i className={`pi ${bookmark.isActive ? 'pi-eye' : 'pi-eye-slash'} text-xs`}></i>
                   </button>
@@ -655,6 +732,7 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
                     onClick={(e) => handleDelete(bookmark._id, e)}
                     className="p-button p-component p-button-text p-button-plain p-button-sm text-red-500 hover:text-red-700"
                     title="Delete bookmark"
+                    onMouseDown={(e) => e.stopPropagation()}
                   >
                     <i className="pi pi-trash text-xs"></i>
                   </button>
@@ -720,6 +798,7 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
                                 onClick={(e) => handleDeleteTag(bookmark._id, index, e)}
                                 className="p-button p-component p-button-text p-button-plain p-button-sm text-red-500 hover:text-red-700 flex-shrink-0"
                                 title="Remove tag"
+                                onMouseDown={(e) => e.stopPropagation()}
                               >
                                 <i className="pi pi-times text-xs"></i>
                               </button>
@@ -730,6 +809,7 @@ export default function CourseBookmarks({ courseId, onPlayFromBookmark, bookmark
                                 className={`p-button p-component p-button-text p-button-plain p-button-sm ${isActive ? 'text-primary-800' : 'text-primary-600'
                                   }`}
                                 title={`Play from ${timestamp}`}
+                                onMouseDown={(e) => e.stopPropagation()}
                               >
                                 <i className={`pi ${isActive ? 'pi-spin pi-spinner' : 'pi-play'} text-xs`}></i>
                               </button>
