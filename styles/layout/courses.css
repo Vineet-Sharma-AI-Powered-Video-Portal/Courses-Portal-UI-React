@@ -1,0 +1,84 @@
+/* ReactPlayer Fixes */
+.react-player {
+  position: relative !important;
+}
+
+.react-player video {
+  object-fit: contain !important;
+}
+
+/* Player container with aspect ratio */
+.player-container {
+  position: relative;
+  padding-top: 56.25%; /* 16:9 Aspect Ratio */
+}
+
+.player-container > div {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Custom controls styling */
+.custom-controls {
+  background: rgba(0, 0, 0, 0.8);
+  padding: 10px;
+  border-radius: 0 0 8px 8px;
+}
+
+/* Progress bar thumb */
+.progress-bar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #3b82f6;
+  cursor: pointer;
+}
+
+.progress-bar::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #3b82f6;
+  cursor: pointer;
+  border: none;
+}
+
+/* Volume slider */
+.volume-slider {
+  width: 100px;
+}
+
+/* Play button overlay */
+.play-overlay {
+  transition: opacity 0.3s;
+}
+
+.play-overlay:hover {
+  opacity: 0.9;
+}
+
+/* Video info */
+.video-info {
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .player-container {
+    padding-top: 75%; /* 4:3 on mobile */
+  }
+  
+  .custom-controls {
+    padding: 8px;
+  }
+  
+  .volume-slider {
+    width: 80px;
+  }
+}

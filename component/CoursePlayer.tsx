@@ -315,16 +315,18 @@ export default function CoursePlayer({ course, userId, courseId }) {
     const now = Date.now();
     const timeSinceLastSave = now - lastSaveTimeRef.current;
 
-    if (timeSinceLastSave < 30000) {
+    if (timeSinceLastSave < 3000) {
       return;
     }
 
     try {
+      console.log(active)
       const progressData = {
         userId,
         courseId,
         sectionId: active.sectionId || active._id,
         contentId: active._id,
+        courseFolder: active.courseTitle || 'Unknown Course',
         courseTitle: course?.title || active.courseTitle || 'Unknown Course',
         sectionTitle: active.section || 'Unknown Section',
         videoTitle: active.title || active.videoFilename || 'Untitled Video',
