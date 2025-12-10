@@ -9,6 +9,7 @@ import CourseOverview from '@/component/CourseOverview';
 import CourseSections from '@/component/CourseSections';
 import CourseResources from '@/component/CourseResources';
 import CourseBookmarks from '@/component/CourseBookmarks';
+import CourseChat from '@/component/CourseChat';
 import { useAuth } from '@/context/AuthContext';
 import {
   htmlToPlainBulletText,
@@ -25,10 +26,15 @@ export default function CourseDetailPage() {
   const [course, setCourse] = useState<Course | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'content' | 'resources' | 'bookmarks'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'content' | 'resources' | 'bookmarks' | 'chat'>('overview');
   const [showFullDescription, setShowFullDescription] = useState(false);
   const { token, isAuthenticated, user, setToken, setUser } = useAuth();
   const userId = user?._id;
+
+  // State for chat functionality
+  const [currentTranscript, setCurrentTranscript] = useState<string>('');
+  const [currentContentId, setCurrentContentId] = useState<string>('');
+  const [transcriptLoading, setTranscriptLoading] = useState(false);
 
   // State to track bookmark updates
   const [bookmarksUpdated, setBookmarksUpdated] = useState(0);
@@ -52,6 +58,52 @@ export default function CourseDetailPage() {
 
     loadCourseData();
   }, [courseId]);
+
+  // Function to load transcript for current video
+  const loadTranscript = useCallback(async (contentId: string) => {
+    if (!contentId || !token) {
+      setCurrentTranscript('');
+      return;
+    }
+
+    try {
+      setTranscriptLoading(true);
+      const response = await fetch(`http://192.168.1.8:8000/api/v1/course-contents/${contentId}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setCurrentTranscript(data.lessonTranscript || '');
+        setCurrentContentId(contentId);
+      } else {
+        setCurrentTranscript('');
+      }
+    } catch (err) {
+      console.error('Error fetching transcript:', err);
+      setCurrentTranscript('');
+    } finally {
+      setTranscriptLoading(false);
+    }
+  }, [token]);
+
+  // Listen for video changes to update transcript for chat
+  useEffect(() => {
+    const handleVideoChange = (event: any) => {
+      if (event.detail?.contentId) {
+        loadTranscript(event.detail.contentId);
+      }
+    };
+
+    window.addEventListener('video-changed', handleVideoChange);
+    return () => {
+      window.removeEventListener('video-changed', handleVideoChange);
+    };
+  }, [loadTranscript]);
 
   const formatCourseSize = (sizeBytes: any): string => {
     try {
@@ -85,22 +137,38 @@ export default function CourseDetailPage() {
     if (!course?.courseDescription) return '';
 
     const plainText = htmlToPlainBulletText(course.courseDescription);
-    return getTextPreview(plainText, 5); // Changed back to 5 lines
+    return getTextPreview(plainText, 5);
   };
 
   const getShouldShowReadMore = () => {
     if (!course?.courseDescription) return false;
 
     const plainText = htmlToPlainBulletText(course.courseDescription);
-    return shouldShowReadMore(plainText, 5); // Changed back to 5 lines
+    return shouldShowReadMore(plainText, 5);
   };
 
   // Handle bookmark updates from VideoList
   const handleBookmarkUpdate = useCallback(() => {
-    // Increment counter to trigger CourseBookmarks refresh
     setBookmarksUpdated(prev => prev + 1);
     console.log('Bookmark update triggered from VideoList');
   }, []);
+
+  // Handle timestamp click from chat
+  const handleTimestampClick = useCallback((timestamp: string) => {
+    const event = new CustomEvent('seek-to-timestamp', {
+      detail: { timestamp }
+    });
+    window.dispatchEvent(event);
+  }, []);
+
+  // Tab configuration
+  const tabs = [
+    { id: 'overview', label: 'Overview', icon: 'pi pi-info-circle' },
+    { id: 'content', label: 'Content', icon: 'pi pi-list' },
+    { id: 'resources', label: 'Resources', icon: 'pi pi-file' },
+    { id: 'bookmarks', label: 'Bookmarks', icon: 'pi pi-bookmark' },
+    { id: 'chat', label: 'Chat Assistant', icon: 'pi pi-comments' }
+  ];
 
   if (loading) {
     return (
@@ -146,9 +214,92 @@ export default function CourseDetailPage() {
     );
   }
 
+  // Render tab content
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'overview':
+        return (
+          <div className="card p-4" id="overview-section">
+            <CourseOverview courseId={courseId} />
+          </div>
+        );
+      case 'content':
+        return (
+          <div className="card p-4">
+            <CourseSections courseId={courseId} />
+          </div>
+        );
+      case 'resources':
+        return (
+          <div className="card p-4">
+            <div className="border-bottom-1 surface-border pb-3 mb-3">
+              <h3 className="text-lg font-semibold mb-1">Course Resources</h3>
+              <p className="text-sm text-color-secondary m-0">
+                Additional materials and assets for this course
+              </p>
+            </div>
+            <CourseResources courseId={courseId} course={course} />
+          </div>
+        );
+      case 'bookmarks':
+        return (
+          <div className="card p-4">
+            <div className="border-bottom-1 surface-border pb-3 mb-3">
+              <h3 className="text-lg font-semibold mb-1">Course Bookmarks</h3>
+              <p className="text-sm text-color-secondary m-0">
+                Your saved bookmarks and notes for this course
+              </p>
+            </div>
+            <CourseBookmarks
+              courseId={courseId}
+              onPlayFromBookmark={(timestamp) => {
+                console.log('Playing from bookmark:', timestamp);
+              }}
+              bookmarksUpdated={bookmarksUpdated}
+            />
+          </div>
+        );
+// In the tab content switch case for 'chat':
+case 'chat':
+  return (
+    <div className="card p-4">
+      <div className="border-bottom-1 surface-border pb-3 mb-3">
+        <h3 className="text-lg font-semibold mb-1">Chat with Video</h3>
+        <p className="text-sm text-color-secondary m-0">
+          Ask questions about the video content
+        </p>
+      </div>
+      {transcriptLoading ? (
+        <div className="flex align-items-center justify-content-center min-h-10rem">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        </div>
+      ) : !currentTranscript ? (
+        <div className="text-center py-8">
+          <div className="w-16 h-16 bg-blue-100 border-round-full flex align-items-center justify-content-center mx-auto mb-4">
+            <i className="pi pi-video text-2xl text-blue-600"></i>
+          </div>
+          <h3 className="text-lg font-semibold text-900 mb-2">Start Watching to Chat</h3>
+          <p className="text-color-secondary mb-4">
+            Play a video to enable the chat assistant. Ask questions about the video content.
+          </p>
+        </div>
+      ) : (
+        <CourseChat
+          courseId={courseId}
+          contentId={currentContentId}
+          transcript={currentTranscript}
+        />
+      )}
+    </div>
+  );
+      default:
+        return null;
+    }
+  };
+
   return (
     <div className="grid">
-      {/* COMPACT Course Hero Section - UPDATED LAYOUT */}
+      {/* COMPACT Course Hero Section */}
       <div className="col-12">
         <div className="card p-3">
           {/* Back arrow and Title above everything */}
@@ -166,11 +317,13 @@ export default function CourseDetailPage() {
           </div>
 
           <div className="flex flex-column md:flex-row gap-4">
-            {/* Course Image - Reduced height */}
+            {/* Course Image */}
             <div className="flex-shrink-0 md:w-5/12 lg:w-4/12">
               {course.courseImg || course.courseThumb ? (
-                <div className="w-full bg-white border-round border-1 surface-border flex align-items-center justify-content-center overflow-hidden"
-                  style={{ height: '180px', aspectRatio: '16/9' }}> {/* Reduced height */}
+                <div 
+                  className="w-full bg-white border-round border-1 surface-border flex align-items-center justify-content-center overflow-hidden"
+                  style={{ height: '180px', aspectRatio: '16/9' }}
+                >
                   <img
                     src={`${courseImgBaseURL}/${course.folderName}/${course.courseImg}`}
                     alt={course.title}
@@ -178,8 +331,10 @@ export default function CourseDetailPage() {
                   />
                 </div>
               ) : (
-                <div className="w-full surface-ground border-round border-1 surface-border flex align-items-center justify-content-center"
-                  style={{ height: '180px', aspectRatio: '16/9' }}> {/* Reduced height */}
+                <div 
+                  className="w-full surface-ground border-round border-1 surface-border flex align-items-center justify-content-center"
+                  style={{ height: '180px', aspectRatio: '16/9' }}
+                >
                   <img
                     src={`../No_Image_${Math.floor(Math.random() * 10) + 1}.png`}
                     alt={course.title}
@@ -189,9 +344,9 @@ export default function CourseDetailPage() {
               )}
             </div>
 
-            {/* Course Info - Buttons bottom-aligned */}
+            {/* Course Info */}
             <div className="flex-1 min-w-0 md:w-7/12 lg:w-8/12 flex flex-column">
-              <div className="flex-1"> {/* This takes available space, pushes buttons down */}
+              <div className="flex-1">
                 {/* Compact Stats Grid */}
                 <div className="grid grid-nogutter grid-cols-3 gap-2 mb-3">
                   <div className="surface-ground border-round p-2 text-center">
@@ -208,14 +363,14 @@ export default function CourseDetailPage() {
                   </div>
                 </div>
 
-                {/* Description - 5 lines */}
+                {/* Description */}
                 {course.courseDescription && (
                   <div className="mb-3">
                     <div
                       className="text-sm text-color-secondary line-height-3"
                       style={{
                         whiteSpace: 'pre-line',
-                        maxHeight: showFullDescription ? 'none' : '7.5rem', // Increased for 5 lines
+                        maxHeight: showFullDescription ? 'none' : '7.5rem',
                         overflow: 'hidden',
                         display: '-webkit-box',
                         WebkitLineClamp: showFullDescription ? 'none' : 5,
@@ -239,64 +394,33 @@ export default function CourseDetailPage() {
                     <button
                       onClick={handleReadMore}
                       className="p-button p-component p-button-text p-button-primary p-button-sm mt-2"
-                    ><i className="pi pi-play mr-2"></i>
+                    >
+                      <i className="pi pi-play mr-2"></i>
                       <span className="p-button-label">Start Learning</span>
                     </button>
                     <button
                       onClick={handleReadMore}
                       className="p-button p-component p-button-text p-button-primary p-button-sm mt-2"
-                    ><i className="pi pi-bookmark mr-2"></i>
+                    >
+                      <i className="pi pi-bookmark mr-2"></i>
                       <span className="p-button-label">My Courses</span>
                     </button>
                     <button
                       onClick={handleReadMore}
                       className="p-button p-component p-button-text p-button-primary p-button-sm mt-2"
-                    ><i className="pi pi-share-alt mr-2"></i>
-                      <span className="p-button-label">Share</span>
-                    </button>
-
-                    {/* <div className="flex flex-wrap items-center gap-2 mt-2 pt-3 border-top-1 surface-border"> */}
-                    {/* <button className="p-button p-component p-button-sm">
-                      <i className="pi pi-play mr-2"></i>
-                      <span className="p-button-label">Start Learning</span>
-                    </button>
-                    <button className="p-button p-component p-button-outlined p-button-sm">
-                      <i className="pi pi-bookmark mr-2"></i>
-                      <span className="p-button-label">Bookmark</span>
-                    </button>
-                    <button className="p-button p-component p-button-outlined p-button-sm">
+                    >
                       <i className="pi pi-share-alt mr-2"></i>
                       <span className="p-button-label">Share</span>
-                    </button> */}
-                    {/* </div> */}
-
-
-
+                    </button>
                   </div>
                 )}
               </div>
-
-              {/* Action buttons - Bottom aligned */}
-              {/* <div className="flex flex-wrap items-center gap-2 mt-2 pt-3 border-top-1 surface-border">
-                <button className="p-button p-component p-button-sm">
-                  <i className="pi pi-play mr-2"></i>
-                  <span className="p-button-label">Start Learning</span>
-                </button>
-                <button className="p-button p-component p-button-outlined p-button-sm">
-                  <i className="pi pi-bookmark mr-2"></i>
-                  <span className="p-button-label">Bookmark</span>
-                </button>
-                <button className="p-button p-component p-button-outlined p-button-sm">
-                  <i className="pi pi-share-alt mr-2"></i>
-                  <span className="p-button-label">Share</span>
-                </button>
-              </div> */}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Course Player - Reduced margin */}
+      {/* Course Player */}
       <div className="col-12 mt-1">
         <CoursePlayer
           course={course}
@@ -306,29 +430,23 @@ export default function CourseDetailPage() {
         />
       </div>
 
-      {/* Compact Tab Navigation - Reduced vertical space */}
-      {/* Pill Style Tabs - More Modern */}
+      {/* Tab Navigation */}
       <div className="col-12">
         <div className="bg-surface-card p-2">
           <div className="flex flex-wrap gap-1 justify-center">
-            {[
-              { id: 'overview', label: 'Overview', icon: 'pi pi-info-circle' },
-              { id: 'content', label: 'Content', icon: 'pi pi-list' },
-              { id: 'resources', label: 'Resources', icon: 'pi pi-file' },
-              { id: 'bookmarks', label: 'Bookmarks', icon: 'pi pi-bookmark' }
-            ].map((tab) => (
+            {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as any)}
                 className={`
-            p-button p-component p-button-text 
-            flex align-items-center gap-2 px-4 py-2
-            transition-all transition-duration-200
-            ${activeTab === tab.id
+                  p-button p-component p-button-text 
+                  flex align-items-center gap-2 px-4 py-2
+                  transition-all transition-duration-200
+                  ${activeTab === tab.id
                     ? 'bg-primary-600 text-white shadow-sm font-semibold'
                     : 'bg-surface-ground text-color-secondary hover:bg-surface-hover hover:text-primary-600'
                   }
-          `}
+                `}
                 style={{
                   border: 'none',
                   borderRadius: '20px',
@@ -345,80 +463,9 @@ export default function CourseDetailPage() {
         </div>
       </div>
 
-      {/* Tab Content - Reduced top margin */}
-      {/* CSS-Based Smooth Tab Transitions */}
-      <div className="col-12">
-        <div className="relative overflow-hidden">
-          {/* Overview Tab */}
-          <div
-            className={`transition-all duration-300 ease-in-out ${activeTab === 'overview'
-                ? 'opacity-100 translate-x-0'
-                : 'opacity-0 absolute translate-x-full'
-              }`}
-            style={{ width: '100%' }}
-          >
-            <div className="card p-4" id="overview-section">
-              <CourseOverview courseId={courseId} />
-            </div>
-          </div>
-
-          {/* Content Tab */}
-          <div
-            className={`transition-all duration-300 ease-in-out ${activeTab === 'content'
-                ? 'opacity-100 translate-x-0'
-                : 'opacity-0 absolute translate-x-full'
-              }`}
-            style={{ width: '100%' }}
-          >
-            <div className="card p-4">
-              <CourseSections courseId={courseId} />
-            </div>
-          </div>
-
-          {/* Resources Tab */}
-          <div
-            className={`transition-all duration-300 ease-in-out ${activeTab === 'resources'
-                ? 'opacity-100 translate-x-0'
-                : 'opacity-0 absolute translate-x-full'
-              }`}
-            style={{ width: '100%' }}
-          >
-            <div className="card p-4">
-              <div className="border-bottom-1 surface-border pb-3 mb-3">
-                <h3 className="text-lg font-semibold mb-1">Course Resources</h3>
-                <p className="text-sm text-color-secondary m-0">
-                  Additional materials and assets for this course
-                </p>
-              </div>
-              <CourseResources courseId={courseId} course={course} />
-            </div>
-          </div>
-
-          {/* Bookmarks Tab */}
-          <div
-            className={`transition-all duration-300 ease-in-out ${activeTab === 'bookmarks'
-                ? 'opacity-100 translate-x-0'
-                : 'opacity-0 absolute translate-x-full'
-              }`}
-            style={{ width: '100%' }}
-          >
-            <div className="card p-4">
-              <div className="border-bottom-1 surface-border pb-3 mb-3">
-                <h3 className="text-lg font-semibold mb-1">Course Bookmarks</h3>
-                <p className="text-sm text-color-secondary m-0">
-                  Your saved bookmarks and notes for this course
-                </p>
-              </div>
-              <CourseBookmarks
-                courseId={courseId}
-                onPlayFromBookmark={(timestamp) => {
-                  console.log('Playing from bookmark:', timestamp);
-                }}
-                bookmarksUpdated={bookmarksUpdated}
-              />
-            </div>
-          </div>
-        </div>
+      {/* Tab Content - Simple implementation without complex transitions */}
+      <div className="col-12 mt-2">
+        {renderTabContent()}
       </div>
     </div>
   );
