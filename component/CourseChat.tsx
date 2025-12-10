@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { showToast } from '@/component/ToastProvider';
 
 interface Message {
   id: string;
@@ -20,12 +21,103 @@ interface CourseChatProps {
   videoTitle?: string;
 }
 
+// Helper function to render markdown-like text
+const renderMarkdownText = (text: string) => {
+  if (!text) return null;
+
+  // Split by lines and process each line
+  return text.split('\n').map((line, index) => {
+    // Handle bullet points (starting with - or * or •)
+    if (line.trim().match(/^[-*•]\s+/)) {
+      return (
+        <div key={index} className="flex align-items-start gap-2 mb-1">
+          <span className="text-primary-600 mt-1">•</span>
+          <span className="flex-1">{line.replace(/^[-*•]\s+/, '')}</span>
+        </div>
+      );
+    }
+
+    // Handle bold text with ** or __
+    if (line.includes('**') || line.includes('__')) {
+      let processedLine = line;
+      const parts = [];
+      
+      // Process bold text
+      while (processedLine.includes('**')) {
+        const before = processedLine.substring(0, processedLine.indexOf('**'));
+        processedLine = processedLine.substring(processedLine.indexOf('**') + 2);
+        const boldText = processedLine.substring(0, processedLine.indexOf('**'));
+        processedLine = processedLine.substring(processedLine.indexOf('**') + 2);
+        
+        if (before) parts.push(<span key={parts.length}>{before}</span>);
+        parts.push(<strong key={parts.length} className="font-semibold text-900">{boldText}</strong>);
+      }
+      
+      if (processedLine) parts.push(<span key={parts.length}>{processedLine}</span>);
+      return <div key={index} className="mb-1">{parts}</div>;
+    }
+
+    // Handle headings (## or ###)
+    if (line.trim().startsWith('## ')) {
+      return (
+        <div key={index} className="font-semibold text-lg text-900 mb-2 mt-3">
+          {line.replace('## ', '')}
+        </div>
+      );
+    }
+    if (line.trim().startsWith('### ')) {
+      return (
+        <div key={index} className="font-semibold text-base text-900 mb-1 mt-2">
+          {line.replace('### ', '')}
+        </div>
+      );
+    }
+
+    // Handle code blocks with backticks
+    if (line.includes('`')) {
+      const parts = line.split('`');
+      return (
+        <div key={index} className="mb-1">
+          {parts.map((part, i) => 
+            i % 2 === 0 ? (
+              <span key={i}>{part}</span>
+            ) : (
+              <code key={i} className="bg-surface-200 text-700 px-1 py-0.5 rounded text-xs font-mono">
+                {part}
+              </code>
+            )
+          )}
+        </div>
+      );
+    }
+
+    // Handle numbered lists
+    if (line.trim().match(/^\d+\.\s/)) {
+      return (
+        <div key={index} className="flex align-items-center gap-2 mb-1">
+          <span className="text-primary-600 font-medium min-w-4">{line.match(/^\d+/)?.[0]}.</span>
+          <span className="flex-1">{line.replace(/^\d+\.\s+/, '')}</span>
+        </div>
+      );
+    }
+
+    // Handle empty lines
+    if (line.trim() === '') {
+      return <div key={index} className="h-2"></div>;
+    }
+
+    // Regular text
+    return <div key={index} className="mb-1">{line}</div>;
+  });
+};
+
 export default function CourseChat({ courseId, contentId, transcript, videoTitle }: CourseChatProps) {
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [currentVideoId, setCurrentVideoId] = useState(contentId);
   const [currentTranscript, setCurrentTranscript] = useState(transcript);
+  const [messageHistory, setMessageHistory] = useState<Message[]>([]);
   
   const { user, token } = useAuth();
 
@@ -56,10 +148,293 @@ export default function CourseChat({ courseId, contentId, transcript, videoTitle
     }
   }, [messages, courseId]);
 
+  // Keep track of recent messages for bookmark context
+  useEffect(() => {
+    // Store last 10 messages for context
+    setMessageHistory(messages.slice(-10));
+  }, [messages]);
+
   // Scroll to bottom when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Function to get existing bookmark for this section using sectionId endpoint
+  const getExistingBookmark = async (sectionId: string): Promise<any | null> => {
+    try {
+      // Use the section-specific endpoint to get bookmarks for this section
+      const response = await fetch(
+        `http://localhost:8000/api/v1/sections/${sectionId}/bookmarks`,
+        {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (response.ok) {
+        const existingBookmarks = await response.json();
+        console.log('Existing bookmarks for section:', existingBookmarks.length);
+        
+        // Filter for current user's bookmarks only
+        const userBookmarks = existingBookmarks.filter((bookmark: any) => 
+          bookmark.userId === user._id
+        );
+        
+        console.log('User bookmarks for section:', userBookmarks.length);
+        
+        if (userBookmarks.length > 0) {
+          console.log('Found existing user bookmark:', userBookmarks[0]);
+          return userBookmarks[0];
+        }
+      }
+      return null;
+    } catch (error) {
+      console.error('Error checking existing bookmarks:', error);
+      return null;
+    }
+  };
+
+  // Function to update existing bookmark with new tag - INCLUDES USERID
+  const updateExistingBookmark = async (bookmarkId: string, cleanTimestamp: string, messageContent: string, userQuestion: string) => {
+    try {
+      // Get the current bookmark first to preserve existing tags
+      const getResponse = await fetch(`http://localhost:8000/api/v1/bookmarks/${bookmarkId}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!getResponse.ok) {
+        throw new Error('Failed to get existing bookmark');
+      }
+
+      const existingBookmark = await getResponse.json();
+      
+      // Get existing tags or start with empty array
+      const existingTags = existingBookmark.tags || [];
+      
+      // Create tag text that includes both question and response
+      const tagText = formatTagText(userQuestion, messageContent);
+
+      // Add new tag to existing tags (don't check for duplicates for now)
+      const newTag = {
+        position: cleanTimestamp,
+        text: tagText
+      };
+
+      // IMPORTANT: Include userId in the PUT payload
+      const updateData = {
+        userId: user._id, // Add userId to payload
+        courseId: existingBookmark.courseId,
+        sectionId: existingBookmark.sectionId,
+        contentId: existingBookmark.contentId,
+        //title: existingBookmark.title || `Bookmark at ${cleanTimestamp}`,
+        //title: existingBookmark.title ,
+        position: existingBookmark.position || 0,
+        tags: [...existingTags, newTag],
+        // Preserve existing notes or keep empty
+        notes: existingBookmark.notes || '',
+        isActive: true,
+        updatedAt: new Date().toISOString()
+      };
+
+      console.log('Updating bookmark with data:', updateData);
+
+      const updateResponse = await fetch(`http://localhost:8000/api/v1/bookmarks/${bookmarkId}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updateData)
+      });
+
+      if (!updateResponse.ok) {
+        const errorData = await updateResponse.json();
+        console.error('Update failed:', updateResponse.status, errorData);
+        throw new Error(errorData.detail || 'Failed to update bookmark');
+      }
+
+      const updatedBookmark = await updateResponse.json();
+      console.log('Bookmark updated successfully');
+      return updatedBookmark;
+    } catch (error) {
+      console.error('Error updating existing bookmark:', error);
+      throw error;
+    }
+  };
+
+  // Helper function to format tag text with question and response
+  const formatTagText = (question: string, response: string): string => {
+    // Truncate question and response if too long
+    const maxLength = 150;
+    const truncatedQuestion = question.length > maxLength 
+      ? question.substring(0, maxLength) + '...' 
+      : question;
+    
+    const truncatedResponse = response.length > maxLength 
+      ? response.substring(0, maxLength) + '...' 
+      : response;
+    
+    return `Q: ${truncatedQuestion} → A: ${truncatedResponse}`;
+  };
+
+  // Function to find the user question that prompted this response
+  const findUserQuestionForResponse = (responseMessageId: string): string => {
+    // Find the index of the response message
+    const responseIndex = messageHistory.findIndex(msg => msg.id === responseMessageId);
+    
+    if (responseIndex === -1 || responseIndex === 0) {
+      return "User question not found";
+    }
+    
+    // Look backwards for the most recent user message
+    for (let i = responseIndex - 1; i >= 0; i--) {
+      if (messageHistory[i].role === 'user') {
+        return messageHistory[i].content;
+      }
+    }
+    
+    return "User question not found";
+  };
+
+  // Handle bookmark creation - USING SECTION ID ENDPOINT
+  const handleCreateBookmark = async (timestamp: string, responseMessage: string, responseMessageId?: string) => {
+    if (!user || !currentVideoId || !courseId || !token) {
+      console.error('Cannot create bookmark: missing required info');
+      showToast('error', 'Bookmark Failed', 'Please login to create bookmarks');
+      return;
+    }
+
+    try {
+      // Extract clean timestamp
+      const cleanTimestamp = timestamp.replace(/[\[\]]/g, '');
+      
+      // Find the user question that prompted this response
+      const userQuestion = responseMessageId 
+        ? findUserQuestionForResponse(responseMessageId)
+        : "Question not available";
+      
+      console.log('Creating bookmark with:', {
+        timestamp: cleanTimestamp,
+        userQuestion: userQuestion.substring(0, 50) + '...',
+        response: responseMessage.substring(0, 50) + '...'
+      });
+      
+      console.log('Checking for existing bookmark for section:', currentVideoId);
+      
+      // Step 1: Check for existing bookmark using section endpoint
+      const existingBookmark = await getExistingBookmark(currentVideoId);
+      
+      if (existingBookmark) {
+        console.log('Bookmark exists, updating...');
+        // Step 2: Update existing bookmark with PUT (includes userId)
+        const updatedBookmark = await updateExistingBookmark(
+          existingBookmark._id, 
+          cleanTimestamp, 
+          responseMessage,
+          userQuestion
+        );
+        
+        if (updatedBookmark) {
+          showToast('success', 'Bookmark Updated', `Added timestamp ${cleanTimestamp} to existing bookmark`);
+          
+          // Emit event to refresh bookmarks
+          const bookmarkEvent = new CustomEvent('bookmark-updated', {
+            detail: { 
+              courseId, 
+              bookmarkId: existingBookmark._id,
+              contentId: currentVideoId
+            }
+          });
+          window.dispatchEvent(bookmarkEvent);
+        }
+        return; // STOP - Don't create new bookmark
+      }
+      
+      // Step 3: Create NEW bookmark with POST
+      console.log('No existing bookmark, creating new...');
+      
+      // Create tag text that includes both question and response
+      const tagText = formatTagText(userQuestion, responseMessage);
+      
+      const bookmarkData = {
+        userId: user._id,
+        courseId: courseId,
+        sectionId: currentVideoId,
+        contentId: currentVideoId,
+        //title: `Chat Bookmark at ${cleanTimestamp}`,
+        position: 0,
+        tags: [{
+          position: cleanTimestamp,
+          text: tagText
+        }],
+        notes: '', // Keep notes empty for new bookmarks
+        isActive: true
+      };
+
+      console.log('Creating new bookmark:', bookmarkData);
+
+      const response = await fetch(`http://localhost:8000/api/v1/bookmarks`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(bookmarkData)
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('Create failed:', response.status, errorData);
+        
+        // If we get 409, try to update instead
+        if (response.status === 409) {
+          showToast('info', 'Bookmark Exists', 'Updating existing bookmark...');
+          
+          // Try to find and update the existing bookmark
+          const newExistingBookmark = await getExistingBookmark(currentVideoId);
+          if (newExistingBookmark) {
+            const updatedBookmark = await updateExistingBookmark(
+              newExistingBookmark._id, 
+              cleanTimestamp, 
+              responseMessage,
+              userQuestion
+            );
+            if (updatedBookmark) {
+              showToast('success', 'Bookmark Updated', 'Added tag to existing bookmark');
+            }
+          }
+          return;
+        }
+        
+        throw new Error(errorData.detail || 'Failed to create bookmark');
+      }
+
+      const newBookmark = await response.json();
+      
+      showToast('success', 'Bookmark Created', `New bookmark created at ${cleanTimestamp}`);
+      
+      // Emit event to refresh bookmarks
+      const bookmarkEvent = new CustomEvent('bookmark-added', {
+        detail: { 
+          courseId, 
+          bookmarkId: newBookmark._id,
+          contentId: currentVideoId
+        }
+      });
+      window.dispatchEvent(bookmarkEvent);
+      
+    } catch (error) {
+      console.error('Error with bookmark:', error);
+      showToast('error', 'Bookmark Failed', error instanceof Error ? error.message : 'Failed to create bookmark');
+    }
+  };
 
   const handleSendMessage = async () => {
     if (!inputMessage.trim() || isLoading || !currentTranscript) return;
@@ -215,7 +590,7 @@ export default function CourseChat({ courseId, contentId, transcript, videoTitle
                         </span>
                       </div>
                       <div className="whitespace-pre-wrap line-clamp-2">
-                        {message.content.substring(0, 100)}
+                        {renderMarkdownText(message.content.substring(0, 100))}
                         {message.content.length > 100 ? '...' : ''}
                       </div>
                     </div>
@@ -242,16 +617,23 @@ export default function CourseChat({ courseId, contentId, transcript, videoTitle
                       </span>
                     </div>
                     <div className="whitespace-pre-wrap">
-                      {message.content}
+                      {renderMarkdownText(message.content)}
                     </div>
                     {message.suggestedTimestamp && (
-                      <div className="mt-1">
+                      <div className="flex gap-1 mt-1">
                         <button
                           onClick={() => handleTimestampClick(message.suggestedTimestamp!)}
-                          className="p-button p-component p-button-text p-button-sm p-button-success"
+                          className="p-button p-component p-button-text p-button-sm p-button-success flex-1"
                         >
                           <i className="pi pi-play mr-1"></i>
                           Jump to {message.suggestedTimestamp}
+                        </button>
+                        <button
+                          onClick={() => handleCreateBookmark(message.suggestedTimestamp!, message.content, message.id)}
+                          className="p-button p-component p-button-text p-button-sm p-button-warning"
+                          title="Create bookmark at this timestamp"
+                        >
+                          <i className="pi pi-bookmark"></i>
                         </button>
                       </div>
                     )}

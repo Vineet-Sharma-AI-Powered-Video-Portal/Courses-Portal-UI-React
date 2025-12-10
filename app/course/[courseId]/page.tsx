@@ -289,6 +289,7 @@ case 'chat':
           contentId={currentContentId}
           transcript={currentTranscript}
         />
+
       )}
     </div>
   );
