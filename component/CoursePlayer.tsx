@@ -64,6 +64,12 @@ export default function CoursePlayer({ course, userId, courseId }) {
           setSectionTitle(firstVideo.section || '');
           setCurrentVideoIndex(0);
           setFirstVideoLoaded(true);
+          
+          // Emit video change event for chat component
+          const event = new CustomEvent('video-changed', {
+            detail: { contentId: firstVideo._id }
+          });
+          window.dispatchEvent(event);
         }
       } catch (err) {
         console.error('Error loading videos for auto-play:', err);
@@ -201,6 +207,21 @@ export default function CoursePlayer({ course, userId, courseId }) {
     };
   }, [courseId, videos]);
 
+  // Listen for chat seek requests
+  useEffect(() => {
+    const handleSeekRequest = (event) => {
+      if (event.detail?.timestamp) {
+        handleSeekFromChat(event.detail.timestamp);
+      }
+    };
+
+    window.addEventListener('seek-to-timestamp', handleSeekRequest);
+    
+    return () => {
+      window.removeEventListener('seek-to-timestamp', handleSeekRequest);
+    };
+  }, []);
+
   // Parse VTT format transcript
   const parseVTT = (text) => {
     if (!text) return [];
@@ -285,6 +306,24 @@ export default function CoursePlayer({ course, userId, courseId }) {
       }
     } catch (error) {
       console.error('Error seeking to bookmark timestamp:', error);
+    }
+  };
+
+  // Handle seek from chat
+  const handleSeekFromChat = (timestamp) => {
+    if (!playerRef.current) return;
+    
+    try {
+      const seconds = timestampToSeconds(timestamp);
+      playerRef.current.seekTo(seconds, 'seconds');
+      setCurrentTime(seconds);
+      setPlaying(true);
+      
+      updateCurrentTranscriptChunk(seconds);
+      
+      console.log(`Chat requested seek to: ${timestamp} (${seconds}s)`);
+    } catch (error) {
+      console.error('Error seeking to chat timestamp:', error);
     }
   };
 
@@ -409,6 +448,12 @@ export default function CoursePlayer({ course, userId, courseId }) {
     lastSaveTimeRef.current = 0;
     setPlaying(true);
     setFirstVideoLoaded(false);
+
+    // Emit event for chat component to load transcript
+    const event = new CustomEvent('video-changed', {
+      detail: { contentId: video._id }
+    });
+    window.dispatchEvent(event);
   };
 
   const handleSeek = (time) => {
@@ -449,6 +494,12 @@ export default function CoursePlayer({ course, userId, courseId }) {
       lastSaveTimeRef.current = 0;
       setPlaying(true);
       setFirstVideoLoaded(false);
+      
+      // Emit video change event for chat
+      const event = new CustomEvent('video-changed', {
+        detail: { contentId: nextVideoData._id }
+      });
+      window.dispatchEvent(event);
     }
     setShowConfirmDialog(false);
     setNextVideoData(null);
